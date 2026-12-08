@@ -4,11 +4,14 @@
 
 import CartaFace from "../cards/CartaFace.jsx";
 
-export default function MiniCarta({ carta, seleccionada, activa, onAbrir, onAlternar }) {
+export default function MiniCarta({ carta, seleccionada, activa, onAbrir, onAlternar, indice = 0 }) {
   const apaisada = carta.tipo === "datacard";
   return (
     <div
       data-id={carta.id}
+      // Orden de reparto: retrasa la entrada de cada carta (ver .mini-lienzo).
+      // El transform de .mini lo escribe el dock; esto es solo una variable.
+      style={{ "--i": indice }}
       className={
         "mini" + (apaisada ? " apaisada" : "") + (seleccionada ? " marcada" : "") + (activa ? " abierta" : "")
       }

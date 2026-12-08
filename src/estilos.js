@@ -28,6 +28,20 @@ export default `
   /* Rojo para dark: el #B42318 de antes daba 2,6:1 sobre el panel, por debajo
      del 4,5:1 que pide la AA. Este da 6,1:1 y sigue leyéndose como rojo. */
   --error: #F97066;
+  /* Superficies y texto que antes iban repetidos a mano por todo el fichero. */
+  --control: #182233;       /* fondo de botones, chips, inputs y filas activas */
+  --control-alto: #1d293c;  /* la misma superficie, un punto más arriba */
+  --titulo: #EFE9DA;        /* hueso: títulos y nombres, como el papel de las cartas */
+  --acento-hondo: #1F7A6D;  /* relleno del botón primario */
+  --acento-velo: rgba(47, 184, 166, 0.12);
+  --acento-brillo: rgba(47, 184, 166, 0.35);
+  /* Movimiento: dos curvas y tres duraciones para todo el visor. Salida suave
+     para lo que entra; muelle (con un pelín de rebote) para lo que se marca. */
+  --curva: cubic-bezier(.22, .61, .36, 1);
+  --curva-muelle: cubic-bezier(.34, 1.56, .64, 1);
+  --t-rapido: .14s;
+  --t-medio: .24s;
+  --t-lento: .42s;
   /* Que los controles nativos (inputs, autorrelleno, scrollbars) se pinten en
      oscuro en vez de heredar el tema claro del sistema. */
   color-scheme: dark;
@@ -40,6 +54,20 @@ export default `
    propio —los <h1> y <p> de las pantallas de acceso— salía en el negro por
    defecto del navegador sobre el fondo oscuro: 1,2:1, ilegible. */
 body { background: var(--fondo); color: var(--texto); margin: 0; }
+/* Fondo de «pizarra de datos»: una retícula muy tenue y un halo del acento
+   arriba. Solo en pantalla —la impresión fuerza blanco— y fija, para que no
+   se desplace con la tira ni se note como patrón al hacer scroll. */
+@media screen {
+  body {
+    background:
+      radial-gradient(1200px 520px at 50% -180px, rgba(47, 184, 166, 0.07), transparent 70%),
+      linear-gradient(rgba(201, 212, 224, 0.022) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, rgba(201, 212, 224, 0.022) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--fondo);
+    background-attachment: fixed;
+  }
+}
+::selection { background: var(--acento-brillo); color: var(--titulo); }
 
 /* ---------- Panel ---------- */
 /* La caja de las pantallas de acceso (login, verificación de email y solicitud
@@ -55,14 +83,14 @@ body { background: var(--fondo); color: var(--texto); margin: 0; }
 .panel h1 {
   margin: 0 0 4px;
   font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: #EFE9DA;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--titulo);
 }
 .panel p { line-height: 1.45; margin: 0 0 12px; }
 .error { color: var(--error); }
 
 /* ---------- Controles comunes ---------- */
 input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
-  background: #182233; color: #DDE6F0; border: 1px solid var(--linea);
+  background: var(--control); color: #DDE6F0; border: 1px solid var(--linea);
   border-radius: 6px; padding: 7px 9px; font-size: 14px; width: 100%;
   font-family: 'Barlow', sans-serif; box-sizing: border-box;
 }
@@ -73,12 +101,12 @@ label {
   color: var(--tenue); margin: 10px 0 4px; font-family: 'Barlow Condensed', sans-serif;
 }
 .btn {
-  background: #182233; color: #DDE6F0; border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--control); color: #DDE6F0; border: 1px solid var(--linea); border-radius: 6px;
   padding: 8px 12px; font-size: 13px; cursor: pointer;
   font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .btn:hover { border-color: var(--acento); }
-.btn-primario { background: #1F7A6D; border-color: var(--acento); }
+.btn-primario { background: var(--acento-hondo); border-color: var(--acento); }
 .btn-mini { padding: 4px 10px; font-size: 11px; }
 .btn-mini.activa { border-color: var(--acento); color: var(--acento); }
 /* Hay cartas por reimprimir. Es un aviso, no un error: se resalta el borde y se
@@ -96,7 +124,7 @@ label {
 }
 .modal h3 {
   font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 14px;
-  letter-spacing: 0.06em; text-transform: uppercase; color: #EFE9DA; margin: 18px 0 0;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--titulo); margin: 18px 0 0;
 }
 .modal ul.parrafo { padding-left: 18px; }
 .modal ul.parrafo li + li { margin-top: 6px; }
@@ -132,7 +160,7 @@ label {
    niega a encoger por debajo de su contenido y la página entera acaba con
    scroll horizontal en pantallas estrechas. */
 .barra-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-.chips { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; min-width: 0; }
+.chips { display: flex; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; min-width: 0; }
 .chips::-webkit-scrollbar { height: 4px; }
 .chips::-webkit-scrollbar-thumb { background: var(--linea); }
 
@@ -140,8 +168,8 @@ label {
 .selector { position: relative; min-width: 0; }
 .selector-boton {
   display: flex; align-items: center; gap: 9px; cursor: pointer; max-width: 320px;
-  background: #182233; border: 1px solid var(--linea); border-radius: 8px;
-  padding: 4px 10px 4px 6px; color: #EFE9DA;
+  background: var(--control); border: 1px solid var(--linea); border-radius: 8px;
+  padding: 4px 10px 4px 6px; color: var(--titulo);
   font-family: 'Barlow Condensed', sans-serif; font-size: 15px;
   letter-spacing: 0.04em; text-transform: uppercase;
 }
@@ -163,7 +191,7 @@ label {
   font-family: 'Barlow Condensed', sans-serif; font-size: 12px;
   letter-spacing: 0.08em; text-transform: uppercase;
 }
-.selector-inicio:hover { background: #182233; color: var(--acento); }
+.selector-inicio:hover { background: var(--control); color: var(--acento); }
 /* Tope de altura: con muchas facciones el popup se comería la pantalla. */
 .selector-cuerpo { max-height: min(60vh, 460px); overflow-y: auto; padding: 4px 0 6px; }
 .selector-cuerpo details { border-bottom: 1px solid rgba(43, 58, 82, 0.5); }
@@ -180,7 +208,7 @@ label {
   transition: transform .15s ease; display: inline-block;
 }
 .selector-cuerpo details[open] > summary::before { transform: rotate(90deg); }
-.selector-cuerpo summary:hover { background: #182233; }
+.selector-cuerpo summary:hover { background: var(--control); }
 .selector-cuerpo summary em { font-style: normal; color: var(--tenue); margin-left: auto; }
 .selector-cuerpo ul { margin: 0 0 6px; padding: 0; list-style: none; }
 .selector-cuerpo li button {
@@ -192,18 +220,18 @@ label {
 .selector-cuerpo li button img { width: 22px; height: 22px; object-fit: contain; opacity: 0.6; flex: 0 0 auto; }
 .selector-item-nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selector-cuerpo li button em { font-style: normal; color: var(--tenue); font-size: 11px; }
-.selector-cuerpo li button:hover { background: #182233; border-left-color: var(--linea); }
+.selector-cuerpo li button:hover { background: var(--control); border-left-color: var(--linea); }
 .selector-cuerpo li button:hover img { opacity: 1; }
 .selector-cuerpo li button.activa {
-  color: var(--acento); border-left-color: var(--acento); background: #182233;
+  color: var(--acento); border-left-color: var(--acento); background: var(--control);
 }
 .selector-cuerpo li button.activa img { opacity: 1; }
 
 /* ---------- Portada (índice de barajas) ---------- */
-.portada { min-height: 100vh; font-family: 'Barlow', sans-serif; }
+.portada { min-height: 100dvh; font-family: 'Barlow', sans-serif; }
 .portada-barra { display: block; }
 .portada-marca {
-  margin: 0; color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif;
+  margin: 0; color: var(--titulo); font-family: 'Barlow Condensed', sans-serif;
   font-size: 20px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
 }
 .portada-cuerpo { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
@@ -230,7 +258,7 @@ label {
 .portada-baraja-icono img { width: 48px; height: 48px; object-fit: contain; }
 .portada-baraja-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .portada-baraja-texto strong {
-  color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif; font-size: 16px;
+  color: var(--titulo); font-family: 'Barlow Condensed', sans-serif; font-size: 16px;
   letter-spacing: 0.04em; text-transform: uppercase;
 }
 .portada-baraja-texto > span { font-size: 12px; }
@@ -240,16 +268,15 @@ label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-.chips { display: flex; gap: 6px; }
 .chip {
-  flex: 0 0 auto; cursor: pointer; background: #182233; border: 1px solid var(--linea);
+  flex: 0 0 auto; cursor: pointer; background: var(--control); border: 1px solid var(--linea);
   border-radius: 999px; padding: 4px 11px; color: var(--tenue); font-size: 12px;
   font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.05em;
   text-transform: uppercase; white-space: nowrap;
 }
 .chip em { font-style: normal; opacity: 0.6; margin-left: 3px; }
 .chip:hover { border-color: var(--acento); }
-.chip.activa { border-color: var(--acento); color: var(--acento); background: rgba(47, 184, 166, 0.12); }
+.chip.activa { border-color: var(--acento); color: var(--acento); background: var(--acento-velo); }
 .chip.activa::before { content: "✓ "; }
 
 /* Fila de la baraja abierta: selector y filtros, un nivel por debajo de las
@@ -264,7 +291,7 @@ label {
   background: transparent; border-color: transparent; border-radius: 6px;
   padding: 3px 8px; font-size: 11px; opacity: 0.85;
 }
-.chips-filtro .chip:hover { border-color: transparent; color: #EFE9DA; opacity: 1; }
+.chips-filtro .chip:hover { border-color: transparent; color: var(--titulo); opacity: 1; }
 .chips-filtro .chip.activa {
   background: rgba(47, 184, 166, 0.10); border-color: transparent; opacity: 1;
 }
@@ -277,7 +304,7 @@ label {
 .usuario-menu { position: relative; flex: 0 0 auto; }
 .usuario-boton {
   display: flex; align-items: center; gap: 7px; cursor: pointer;
-  background: #182233; border: 1px solid var(--linea); border-radius: 999px;
+  background: var(--control); border: 1px solid var(--linea); border-radius: 999px;
   color: var(--texto); padding: 3px 9px 3px 3px;
   font-family: 'Barlow Condensed', sans-serif; font-size: 12px;
   letter-spacing: 0.05em; text-transform: uppercase; max-width: 210px;
@@ -294,14 +321,14 @@ label {
 .usuario-resumen img { width: 40px; height: 40px; border-radius: 999px; flex: 0 0 auto; }
 .usuario-resumen div { min-width: 0; }
 .usuario-resumen strong, .usuario-resumen span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.usuario-resumen strong { color: #EFE9DA; font-size: 14px; }
+.usuario-resumen strong { color: var(--titulo); font-size: 14px; }
 .usuario-resumen span { color: var(--tenue); font-size: 12px; margin-top: 2px; }
 
 /* ---------- Buscador ---------- */
 .buscador { position: relative; flex: 1 1 200px; max-width: 340px; min-width: 0; }
 .buscador input {
   width: 100%; box-sizing: border-box;
-  background: #182233; color: #DDE6F0; border: 1px solid var(--linea);
+  background: var(--control); color: #DDE6F0; border: 1px solid var(--linea);
   border-radius: 6px; padding: 5px 10px; font-size: 13px;
   font-family: 'Barlow', sans-serif;
 }
@@ -320,7 +347,7 @@ label {
   background: transparent; border: 0; border-radius: 5px; cursor: pointer;
   padding: 6px 8px; color: var(--texto); font-size: 13px; font-family: 'Barlow', sans-serif;
 }
-.sugerencias button.activa { background: #182233; }
+.sugerencias button.activa { background: var(--control); }
 .sugerencias .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sugerencias .tipo, .sugerencias .donde {
   flex: 0 0 auto; font-size: 11px; color: var(--tenue);
@@ -343,7 +370,7 @@ label {
 .indice-titulo { display: flex; flex-direction: column; min-width: 0; }
 .indice-titulo strong {
   font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.05em;
-  text-transform: uppercase; color: #EFE9DA;
+  text-transform: uppercase; color: var(--titulo);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .indice-titulo span { color: var(--tenue); font-size: 11px; }
@@ -363,7 +390,7 @@ label {
   transition: transform .15s ease; display: inline-block;
 }
 .indice-cuerpo details[open] > summary::before { transform: rotate(90deg); }
-.indice-cuerpo summary:hover { background: #182233; }
+.indice-cuerpo summary:hover { background: var(--control); }
 .indice-cuerpo summary em { font-style: normal; color: var(--tenue); margin-left: auto; }
 .indice-cuerpo ul { margin: 0 0 6px; padding: 0; list-style: none; }
 .indice-cuerpo li button {
@@ -373,9 +400,9 @@ label {
   font-family: 'Barlow', sans-serif;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.indice-cuerpo li button:hover { background: #182233; border-left-color: var(--linea); }
+.indice-cuerpo li button:hover { background: var(--control); border-left-color: var(--linea); }
 .indice-cuerpo li button.activa {
-  color: var(--acento); border-left-color: var(--acento); background: #182233;
+  color: var(--acento); border-left-color: var(--acento); background: var(--control);
 }
 
 @media (max-width: 760px) {
@@ -503,7 +530,7 @@ label {
 .detalle-titulo { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .detalle-titulo strong {
   font-family: 'Barlow Condensed', sans-serif; font-size: 18px; letter-spacing: 0.05em;
-  text-transform: uppercase; color: #EFE9DA;
+  text-transform: uppercase; color: var(--titulo);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .detalle-titulo span { color: var(--tenue); font-size: 12px; white-space: nowrap; }
@@ -541,7 +568,7 @@ label {
 .modal-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .modal-cabecera h2 {
   font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 19px;
-  letter-spacing: 0.06em; text-transform: uppercase; color: #EFE9DA; margin: 0;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--titulo); margin: 0;
 }
 .modal-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; margin-top: 14px; }
 .modal-pie {
@@ -565,7 +592,7 @@ label {
   font-size: 13px; padding: 5px 8px; border-radius: 6px;
   border: 1px solid transparent; opacity: 0.5;
 }
-.fila-sel.activa { opacity: 1; background: #182233; border-color: var(--linea); }
+.fila-sel.activa { opacity: 1; background: var(--control); border-color: var(--linea); }
 .fila-sel:hover { border-color: var(--acento); }
 .fila-sel input { width: auto; }
 .fila-sel .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -674,12 +701,12 @@ label {
 .mazos-nuevo input { flex: 1; min-width: 0; }
 .mazo-fila {
   display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
-  background: #182233; color: var(--texto); border: 1px solid var(--linea);
+  background: var(--control); color: var(--texto); border: 1px solid var(--linea);
   border-radius: 6px; padding: 8px 10px; font-size: 13px; cursor: pointer;
   font-family: 'Barlow', sans-serif;
 }
 .mazo-fila:hover { border-color: var(--acento); }
-.mazo-fila.activa { border-color: var(--acento); background: #1d293c; }
+.mazo-fila.activa { border-color: var(--acento); background: var(--control-alto); }
 .mazo-fila .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mazos-cabecera { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
 .mazo-nombre { flex: 1; min-width: 160px; }
@@ -900,7 +927,7 @@ label {
 .cenital-fila {
   border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin-bottom: 2px; opacity: 0.75;
 }
-.cenital-fila.activa { opacity: 1; background: #182233; border-color: var(--linea); }
+.cenital-fila.activa { opacity: 1; background: var(--control); border-color: var(--linea); }
 /* Imprimir, plegado al pie del diálogo de banda: es secundario a guardarla. */
 .cenital-imprimir { margin-top: 14px; border-top: 1px solid var(--linea); padding-top: 8px; }
 .cenital-imprimir summary {
@@ -1035,6 +1062,275 @@ label {
 }
 .miniatura-corte img { width: 100%; height: 100%; object-fit: contain; }
 
+/* ---------- Movimiento y carácter ---------- */
+/* Una sola capa encima de lo anterior: no cambia la maquetación de nada, solo
+   cómo entra y cómo responde. El tono es el de una pizarra táctica —retícula,
+   esquinas de mira, un barrido de escáner—, con la misma paleta y tipografía.
+   Todo cae con prefers-reduced-motion (al final de la sección). */
+
+/* Respuesta táctil de los controles: transición en lo que cambia al pasar y
+   un hundimiento leve al pulsar. */
+.btn, .chip, .selector-boton, .usuario-boton, .mazo-fila, .mini-marca, .sel-carta,
+.fila-sel, .mp-marcadores button, .mp-lateral button, .detalle-nav, .enlace {
+  transition: border-color var(--t-rapido) ease, background-color var(--t-rapido) ease,
+    color var(--t-rapido) ease, box-shadow var(--t-medio) var(--curva),
+    opacity var(--t-medio) ease, filter var(--t-medio) ease, transform var(--t-rapido) var(--curva);
+}
+.btn:active:not(:disabled), .chip:active, .selector-boton:active, .usuario-boton:active,
+.mazo-fila:active, .mp-marcadores button:active:not(:disabled) { transform: scale(0.97); }
+.btn:hover:not(:disabled), .chip:hover, .selector-boton:hover, .usuario-boton:hover {
+  box-shadow: 0 0 0 3px var(--acento-velo);
+}
+
+/* Foco de teclado: hasta ahora solo los inputs lo enseñaban; con Tab no se
+   sabía qué botón estaba en foco. Solo con :focus-visible, así el ratón no
+   deja anillos al hacer clic. */
+:where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 6px;
+}
+
+/* Botón primario: un destello que barre el botón al pasar, como un reflejo en
+   la placa. El pseudo va recortado por el propio botón. */
+.btn-primario { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primario::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.btn-primario:hover:not(:disabled)::after { transform: translateX(120%); transition: transform .6s var(--curva); }
+
+/* La marca: una barra del acento delante, que «enciende» con un parpadeo al
+   cargar, como una pantalla que arranca. */
+.portada-marca { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.portada-marca::before {
+  content: ""; width: 4px; height: 0.95em; border-radius: 1px; background: var(--acento);
+  box-shadow: 0 0 10px var(--acento-brillo);
+  animation: enciende .9s steps(1, end) backwards;
+}
+@keyframes enciende {
+  0% { opacity: 0; } 18% { opacity: 1; } 28% { opacity: 0.2; } 40% { opacity: 1; }
+  52% { opacity: 0.5; } 60%, 100% { opacity: 1; }
+}
+
+/* Chip de sección activo: el subrayado crece desde el centro al elegirlo. */
+.chip { position: relative; }
+.chip.activa { box-shadow: inset 0 0 0 1px var(--acento-velo); }
+.barra nav.chips .chip.activa::after {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 1px; height: 2px;
+  background: var(--acento); border-radius: 2px; animation: crece var(--t-medio) var(--curva) backwards;
+}
+@keyframes crece { from { transform: scaleX(0); } }
+
+/* Portada: las tarjetas entran escalonadas (--i lo pone Portada.jsx) y al
+   pasar se encuadran con cuatro esquinas de mira. */
+/* El título de cada grupo entra con su raya del acento trazándose debajo; las
+   tarjetas, escalonadas de arriba abajo por toda la portada (--i es la
+   posición global, no la del grupo), y el icono llega un instante después con
+   un rebote, como una ficha que se coloca. Se repite al cambiar de filtro
+   porque Portada monta la lista de nuevo. */
+.portada-grupo-titulo h2 {
+  position: relative; display: inline-block; padding-bottom: 5px;
+  animation: aparece var(--t-lento) var(--curva) backwards;
+  animation-delay: calc(var(--g, 0) * 90ms);
+}
+.portada-grupo-titulo h2::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+  background: linear-gradient(90deg, var(--acento), transparent);
+  transform-origin: left; animation: traza .7s var(--curva) backwards;
+  animation-delay: calc(var(--g, 0) * 90ms + 120ms);
+}
+.portada-grupo-titulo p { animation: funde var(--t-lento) ease backwards; animation-delay: calc(var(--g, 0) * 90ms + 160ms); }
+@keyframes traza { from { transform: scaleX(0); } }
+.portada-baraja {
+  position: relative;
+  --retardo: calc(min(var(--i, 0), 24) * 30ms + 80ms);
+  animation: tarjeta-entra .5s var(--curva) backwards;
+  animation-delay: var(--retardo);
+  transition: border-color var(--t-rapido) ease, transform var(--t-medio) var(--curva),
+    box-shadow var(--t-medio) var(--curva), background-color var(--t-medio) ease;
+}
+.portada-baraja::before {
+  content: ""; position: absolute; inset: -5px; pointer-events: none; border-radius: 12px;
+  opacity: 0; transform: scale(1.04);
+  transition: opacity var(--t-medio) ease, transform var(--t-medio) var(--curva);
+  /* Las esquinas son cuatro tramos de borde pintados con gradientes. */
+  --tramo: 12px;
+  background:
+    linear-gradient(var(--acento), var(--acento)) top left / var(--tramo) 2px,
+    linear-gradient(var(--acento), var(--acento)) top left / 2px var(--tramo),
+    linear-gradient(var(--acento), var(--acento)) top right / var(--tramo) 2px,
+    linear-gradient(var(--acento), var(--acento)) top right / 2px var(--tramo),
+    linear-gradient(var(--acento), var(--acento)) bottom left / var(--tramo) 2px,
+    linear-gradient(var(--acento), var(--acento)) bottom left / 2px var(--tramo),
+    linear-gradient(var(--acento), var(--acento)) bottom right / var(--tramo) 2px,
+    linear-gradient(var(--acento), var(--acento)) bottom right / 2px var(--tramo);
+  background-repeat: no-repeat;
+}
+.portada-baraja:hover, .portada-baraja:focus-visible {
+  background-color: var(--control-alto);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--acento-velo);
+}
+.portada-baraja:hover::before, .portada-baraja:focus-visible::before { opacity: 1; transform: scale(1); }
+.portada-baraja:active { transform: translateY(0) scale(0.985); }
+.portada-baraja-icono img { transition: transform var(--t-medio) var(--curva-muelle), filter var(--t-medio) ease; }
+.portada-baraja:hover .portada-baraja-icono img {
+  transform: scale(1.08) rotate(-3deg); filter: drop-shadow(0 0 6px var(--acento-brillo));
+}
+@keyframes aparece { from { opacity: 0; transform: translateY(10px); } }
+@keyframes tarjeta-entra {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); border-color: var(--acento); }
+  60% { border-color: var(--acento); }
+}
+/* El icono, por separado: su propio retardo detrás de la tarjeta. Va en el
+   contenedor y no en la imagen, que ya lleva la transición del hover. */
+.portada-baraja-icono { animation: icono-entra .55s var(--curva-muelle) backwards; animation-delay: calc(var(--retardo) + 120ms); }
+@keyframes icono-entra { from { opacity: 0; transform: scale(0.55) rotate(-12deg); } }
+
+/* La baraja de la que se vuelve: un pulso del acento y las esquinas de mira
+   un momento, para no perder el sitio en una portada larga. */
+.portada-baraja[data-ultima] { animation: tarjeta-entra .5s var(--curva) backwards, destaca 1.6s ease-out .45s; }
+.portada-baraja[data-ultima]::before { animation: mira 1.6s var(--curva) .45s; }
+@keyframes destaca {
+  0% { box-shadow: 0 0 0 0 var(--acento-brillo); border-color: var(--acento); }
+  70% { box-shadow: 0 0 0 10px transparent; border-color: var(--acento); }
+}
+@keyframes mira { 0%, 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } }
+
+/* ---- Abrir una baraja (View Transition, ver conTransicion en App.jsx) ----
+   Los nombres de transición solo existen con .vt-baraja en <html>: el icono y
+   el nombre de la tarjeta pulsada vuelan hasta el selector de la barra (y de
+   vuelta al cerrar), mientras la portada se aleja y el visor llega. */
+html.vt-baraja .portada-baraja[data-ultima] .portada-baraja-icono img,
+html.vt-baraja .selector-boton img { view-transition-name: baraja-icono; }
+html.vt-baraja .portada-baraja[data-ultima] .portada-baraja-texto strong,
+html.vt-baraja .selector-nombre { view-transition-name: baraja-nombre; }
+/* La tarjeta de destino no hace su entrada: icono y nombre le llegan volando,
+   y si siguiera a media opacidad al aterrizar se verían parpadear. */
+.portada-baraja[data-ultima] { --retardo: 0ms; }
+.portada-baraja[data-ultima] .portada-baraja-icono { animation: none; }
+
+::view-transition-group(baraja-icono), ::view-transition-group(baraja-nombre) {
+  animation-duration: .5s; animation-timing-function: var(--curva);
+}
+::view-transition-old(baraja-nombre), ::view-transition-new(baraja-nombre) {
+  /* Texto de distinto tamaño: se encaja por alto para que no se estire. */
+  height: 100%; object-fit: contain; object-position: left center;
+}
+/* El icono deja una estela del acento mientras vuela. */
+::view-transition-new(baraja-icono) { animation: vt-icono .5s var(--curva) both; }
+@keyframes vt-icono { 40% { filter: drop-shadow(0 0 10px var(--acento)); } }
+
+html.vt-entrar::view-transition-old(root) { animation: vt-alejar .3s var(--curva) both; }
+html.vt-entrar::view-transition-new(root) { animation: vt-acercar .45s var(--curva) .08s both; }
+html.vt-salir::view-transition-old(root) { animation: vt-retirar .28s var(--curva) both; }
+html.vt-salir::view-transition-new(root) { animation: vt-volver .42s var(--curva) .05s both; }
+html.vt-cambiar::view-transition-old(root) { animation: vt-sale-izq .26s var(--curva) both; }
+html.vt-cambiar::view-transition-new(root) { animation: vt-entra-der .4s var(--curva) .04s both; }
+/* Entrar es acercarse a la baraja; volver, alejarse de ella. */
+@keyframes vt-alejar { to { opacity: 0; transform: scale(0.96); filter: blur(3px); } }
+@keyframes vt-acercar { from { opacity: 0; transform: scale(1.03); } }
+@keyframes vt-retirar { to { opacity: 0; transform: scale(1.03); filter: blur(3px); } }
+@keyframes vt-volver { from { opacity: 0; transform: scale(0.97); } }
+@keyframes vt-sale-izq { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes vt-entra-der { from { opacity: 0; transform: translateX(28px); } }
+
+/* Al llegar al visor, la fila de la baraja se monta en orden: los filtros
+   entran uno detrás de otro, por delante del reparto de cartas. */
+.barra-baraja { animation: aparece var(--t-medio) var(--curva) backwards; }
+.chips-filtro .chip { animation: aparece var(--t-medio) var(--curva) backwards; }
+.chips-filtro .chip:nth-child(2) { animation-delay: 40ms; }
+.chips-filtro .chip:nth-child(3) { animation-delay: 80ms; }
+.chips-filtro .chip:nth-child(4) { animation-delay: 120ms; }
+.chips-filtro .chip:nth-child(5) { animation-delay: 160ms; }
+.chips-filtro .chip:nth-child(6) { animation-delay: 200ms; }
+.chips-filtro .chip:nth-child(n+7) { animation-delay: 240ms; }
+
+/* La tira: al abrir una baraja las cartas se reparten de izquierda a derecha.
+   Se anima el lienzo de dentro, no .mini, porque el transform de .mini es del
+   dock y la opacidad de .mini-abrir marca la selección. */
+.mini-lienzo {
+  animation: reparte .5s var(--curva) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 40ms);
+}
+@keyframes reparte { from { opacity: 0; transform: translateY(22px) rotate(-2deg); } }
+.mini-abrir { transition: opacity var(--t-medio) ease, filter var(--t-medio) ease, border-color var(--t-rapido) ease, box-shadow var(--t-medio) var(--curva); }
+.mini.marcada .mini-abrir { box-shadow: 0 0 0 1px var(--acento-velo), 0 8px 22px rgba(0, 0, 0, 0.35); }
+/* Marcar una carta para imprimir: la casilla da un pequeño salto. */
+.mini.marcada .mini-marca { animation: marca .32s var(--curva-muelle); background: var(--acento-hondo); color: var(--titulo); }
+@keyframes marca { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+
+/* Detalle: las flechas empujan hacia su lado. */
+.detalle-nav { transition: color var(--t-rapido) ease, transform var(--t-medio) var(--curva); }
+.detalle-nav.izq:hover { transform: translateX(-4px); }
+.detalle-nav.der:hover { transform: translateX(4px); }
+
+/* Lo que se abre encima entra en vez de aparecer de golpe. */
+.modal-fondo { animation: funde var(--t-medio) ease backwards; }
+.modal { animation: emerge var(--t-medio) var(--curva) backwards; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.selector-popup, .usuario-popup, .sugerencias {
+  animation: despliega var(--t-medio) var(--curva) backwards; transform-origin: top left;
+}
+.usuario-popup { transform-origin: top right; }
+.indice { animation: desde-izq var(--t-medio) var(--curva) backwards; }
+.mp-cajon-fondo { animation: funde var(--t-medio) ease backwards; }
+.mp-cajon.izq { animation: desde-izq var(--t-medio) var(--curva) backwards; }
+.mp-cajon.der { animation: desde-der var(--t-medio) var(--curva) backwards; }
+.ampliacion { animation: funde var(--t-medio) ease backwards; }
+.ampliacion-caja { animation: emerge var(--t-lento) var(--curva) backwards; }
+@keyframes funde { from { opacity: 0; } }
+@keyframes emerge { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes despliega { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@keyframes desde-izq { from { transform: translateX(-24px); opacity: 0; } }
+@keyframes desde-der { from { transform: translateX(24px); opacity: 0; } }
+
+/* Desplegables (índice, selector, imprimir plegado): el contenido cae suave. */
+details[open] > summary ~ * { animation: aparece var(--t-medio) var(--curva) backwards; }
+
+/* La mano de la partida: el naipe elegido sube con un pelín de muelle. */
+.mp-naipe { transition: top var(--t-medio) var(--curva-muelle), box-shadow var(--t-medio) ease, filter var(--t-medio) ease, border-color var(--t-rapido) ease; }
+.mp-marcadores button.marcado { animation: marca .28s var(--curva-muelle); }
+.mp-guardado.guardando { animation: late 1s ease-in-out infinite; }
+@keyframes late { 50% { opacity: 0.45; } }
+
+/* Pantallas de acceso y de carga (App.jsx). */
+.pantalla-acceso { min-height: 100dvh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+.pantalla-acceso .panel { padding: 24px; animation: emerge var(--t-lento) var(--curva) backwards; position: relative; }
+.pantalla-estado { text-align: center; max-width: 520px; }
+.pantalla-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pantalla-login { width: min(360px, calc(100vw - 32px)); }
+.pantalla-login h1 { margin-top: 0; }
+.pantalla-login label:not(.check-linea) { display: block; margin-bottom: 12px; }
+.pantalla-login .check-linea { margin-bottom: 16px; }
+.pantalla-login .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pantalla-login .pie { font-size: 12px; margin-bottom: 0; }
+/* Barrido de escáner sobre el borde superior del panel mientras se espera. */
+.panel.cargando { overflow: hidden; }
+.panel.cargando::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--acento), transparent);
+  background-size: 40% 100%; background-repeat: no-repeat;
+  animation: escanea 1.3s ease-in-out infinite;
+}
+.cargador {
+  display: block; width: 34px; height: 34px; margin: 2px auto 14px; border-radius: 50%;
+  border: 2px solid var(--linea); border-top-color: var(--acento);
+  animation: gira .9s linear infinite;
+}
+@keyframes escanea { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* Quien pide menos movimiento lo tiene: fuera entradas, bucles y escalas. Se
+   conservan los cambios de color, que no mueven nada. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+    animation-delay: 0s !important; scroll-behavior: auto !important;
+  }
+  .btn, .chip, .portada-baraja, .detalle-nav, .mp-naipe, .portada-baraja-icono img { transition-property: color, background-color, border-color, opacity !important; }
+  .portada-baraja:hover, .portada-baraja-icono img { transform: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 /* ---------- Impresión ---------- */
 @page { size: A4; margin: 6mm; }
 /* ---------- Partidas ---------- */
@@ -1051,7 +1347,7 @@ label {
 .mp-grupo { border: 1px solid var(--linea); border-radius: 10px; padding: 10px 14px 12px; margin: 0; }
 .mp-grupo legend {
   display: flex; align-items: center; gap: 8px; padding: 0 6px;
-  color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif; font-size: 15px;
+  color: var(--titulo); font-family: 'Barlow Condensed', sans-serif; font-size: 15px;
   letter-spacing: 0.06em; text-transform: uppercase;
 }
 .mp-grupo legend em { font-style: normal; font-size: 12px; text-transform: none; letter-spacing: 0; }
@@ -1073,7 +1369,7 @@ label {
   background: var(--panel);
 }
 .mp-titulo {
-  flex: 1 1 200px; min-width: 0; margin: 0; color: #EFE9DA;
+  flex: 1 1 200px; min-width: 0; margin: 0; color: var(--titulo);
   font-family: 'Barlow Condensed', sans-serif; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1124,7 +1420,7 @@ label {
   padding: 12px; border-left: 1px solid var(--linea); overflow-y: auto; background: var(--panel);
 }
 .mp-marcadores-nombre {
-  margin: 0 0 4px; display: grid; color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif;
+  margin: 0 0 4px; display: grid; color: var(--titulo); font-family: 'Barlow Condensed', sans-serif;
   font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .mp-marcadores-nombre .tenue { font-size: 12px; }
@@ -1172,7 +1468,7 @@ label {
 .mp-cajon.der { right: 0; border-left: 3px solid var(--acento); }
 .mp-cajon-cabecera { display: flex; align-items: center; gap: 8px; }
 .mp-cajon-cabecera h2 {
-  flex: 1; min-width: 0; margin: 0; color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif;
+  flex: 1; min-width: 0; margin: 0; color: var(--titulo); font-family: 'Barlow Condensed', sans-serif;
   font-size: 17px; letter-spacing: 0.05em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .mp-cajon-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }

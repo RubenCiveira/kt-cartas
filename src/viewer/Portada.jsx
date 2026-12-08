@@ -13,13 +13,17 @@ import CabeceraPrincipal from "./CabeceraPrincipal.jsx";
 
 export default function Portada({
   barajas, grupo, onGrupo, onBaraja, onMazosImpresion, mazosImpresion = 0, onMisEquipos, onPartidas,
-  usuario, avatarUrl, onLogout,
+  usuario, avatarUrl, onLogout, ultima = null,
 }) {
   const grupos = agruparPorTipo(barajas);
   // Un grupo que ya no existe (baraja despublicada, URL a mano) no deja la
   // portada en blanco: se cae a verlos todos.
   const activo = grupos.some((g) => g.id === grupo) ? grupo : null;
   const visibles = activo ? grupos.filter((g) => g.id === activo) : grupos;
+  // Posición de cada baraja en todo lo visible, no dentro de su grupo: así la
+  // entrada escalonada recorre la portada de arriba abajo en una sola pasada,
+  // en vez de arrancar a la vez en cada grupo.
+  const orden = new Map(visibles.flatMap((g) => g.barajas).map((b, i) => [b.clave, i]));
 
   return (
     <div className="portada">
@@ -58,19 +62,29 @@ export default function Portada({
           ))}
         </div>
 
-        {visibles.map((g) => (
-          <section key={g.id} className="portada-grupo">
+        {/* La clave cambia con el filtro: al elegir otro tipo la lista se monta
+            de nuevo y las tarjetas vuelven a entrar, en vez de cambiar en seco. */}
+        <div key={activo || "todas"} className="portada-lista">
+        {visibles.map((g, gi) => (
+          <section key={g.id} className="portada-grupo" style={{ "--g": gi }}>
             <div className="portada-grupo-titulo">
               <h2>{g.titulo}</h2>
               <p className="tenue">{g.descripcion}</p>
             </div>
             <div className="portada-rejilla">
-              {g.barajas.map((b) => (
-                <TarjetaBaraja key={b.clave} baraja={b} onAbrir={() => onBaraja(b.clave)} />
+              {g.barajas.map((b, i) => (
+                <TarjetaBaraja
+                  key={b.clave}
+                  baraja={b}
+                  indice={orden.get(b.clave) ?? i}
+                  ultima={b.clave === ultima}
+                  onAbrir={() => onBaraja(b.clave)}
+                />
               ))}
             </div>
           </section>
         ))}
+        </div>
 
         {!grupos.length && <p className="tenue">No hay barajas publicadas en el bucket.</p>}
       </div>
@@ -80,14 +94,20 @@ export default function Portada({
 
 // Cada baraja se presenta por lo que trae dentro: su icono, cuántas cartas son
 // y de qué tipos, que es lo que distingue una baraja de facción de un glosario.
-function TarjetaBaraja({ baraja, onAbrir }) {
+function TarjetaBaraja({ baraja, indice = 0, ultima = false, onAbrir }) {
   // Las de resúmenes no traen cartas sino hojas A5: contarlas por cartas las
   // anunciaría siempre como vacías.
   const hojas = esResumenes(baraja.tipo);
   const icono = useIconoBarajaUrl(baraja.icono);
 
   return (
-    <button className="portada-baraja" type="button" onClick={onAbrir}>
+    <button
+      className="portada-baraja"
+      type="button"
+      onClick={onAbrir}
+      style={{ "--i": indice }}
+      data-ultima={ultima || undefined}
+    >
       <span className="portada-baraja-icono">
         <img src={icono} alt="" />
       </span>

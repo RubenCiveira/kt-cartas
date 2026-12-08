@@ -61,12 +61,22 @@ import useNarrador from "./viewer/narracion.js";
 // Sus promesas se ignoran a conciencia: si el usuario encadena saltos, el
 // navegador aborta la transición en curso y la rechaza. Es lo esperable, no un
 // error, pero sin capturarla acaba en la consola como excepción sin gestionar.
-function conTransicion(fn) {
+//
+// `clases` se ponen en <html> mientras dura la transición: es lo que deja a
+// los estilos elegir la coreografía (entrar en una baraja, volver, cambiar) y
+// dar nombre de transición al icono y al nombre de la baraja solo entonces.
+// Fuera de ella esos nombres no pueden estar puestos: un elemento con nombre
+// se pinta por encima de todo durante la transición, y el icono de la barra
+// asomaría sobre el fondo oscuro del detalle cada vez que se abre una carta.
+function conTransicion(fn, clases = []) {
   if (!document.startViewTransition) return fn();
+  const raiz = document.documentElement;
+  raiz.classList.add(...clases);
   const t = document.startViewTransition(() => flushSync(fn));
   const callar = () => {};
+  const limpiar = () => raiz.classList.remove(...clases);
   t.ready.catch(callar);
-  t.finished.catch(callar);
+  t.finished.then(limpiar, limpiar);
   t.updateCallbackDone.catch(callar);
 }
 
@@ -96,6 +106,9 @@ export default function VisorCartasKT() {
   // Sin baraja (null) se está en la portada; `grupo` es el tipo de baraja que
   // la portada tiene desplegado, y solo importa mientras se está en ella.
   const [mazoActivo, setMazoActivo] = useState(inicial.baraja);
+  // La última baraja abierta: al volver a la portada su tarjeta es el destino
+  // del icono que vuela desde la barra, y se destaca para no perder el sitio.
+  const [ultimaBaraja, setUltimaBaraja] = useState(inicial.baraja);
   const [grupo, setGrupo] = useState(inicial.grupo);
   // Lista de tipos elegidos; vacía = se ven todos
   const [filtro, setFiltro] = useState(inicial.tipos);
@@ -376,8 +389,28 @@ export default function VisorCartasKT() {
   // Volver a la portada es cambiar de baraja a "ninguna", más cerrar el diálogo
   // de impresión: es lo único que puede seguir abierto por delante de la barra.
   const volverAInicio = () => {
-    cambiarMazo(null);
-    setDialogo(false);
+    conTransicion(() => {
+      cambiarMazo(null);
+      setDialogo(false);
+    }, ["vt-baraja", "vt-salir"]);
+  };
+
+  // Abrir una baraja desde la portada: su tarjeta tiene que llevar la marca de
+  // «última» ANTES de la transición, porque la foto de partida se toma al
+  // llamar a startViewTransition y de ahí sale el icono que vuela a la barra.
+  const entrarEnBaraja = (clave) => {
+    flushSync(() => setUltimaBaraja(clave));
+    conTransicion(() => cambiarMazo(clave), ["vt-baraja", "vt-entrar"]);
+  };
+
+  // Saltar a otra baraja desde el selector de la barra.
+  const saltarABaraja = (clave) => {
+    if (clave === null) return volverAInicio();
+    if (clave === mazoActivo) return;
+    conTransicion(() => {
+      setUltimaBaraja(clave);
+      cambiarMazo(clave);
+    }, ["vt-baraja", "vt-cambiar"]);
   };
 
   const iniciarSesion = async (email, password) => {
@@ -591,7 +624,7 @@ export default function VisorCartasKT() {
   }, [aCentrar]);
 
   if (estadoCarga === "sesion" || estadoCarga === "cargando") {
-    return <PantallaEstado texto={estadoCarga === "sesion" ? "Comprobando sesión…" : "Cargando barajas…"} />;
+    return <PantallaEstado cargando texto={estadoCarga === "sesion" ? "Comprobando sesión…" : "Cargando barajas…"} />;
   }
 
   if (estadoCarga === "login") {
@@ -777,7 +810,8 @@ export default function VisorCartasKT() {
           barajas={todasBarajas}
           grupo={grupo}
           onGrupo={setGrupo}
-          onBaraja={cambiarMazo}
+          onBaraja={entrarEnBaraja}
+          ultima={ultimaBaraja}
           onMazosImpresion={() => abrirMazos()}
           onMisEquipos={() => setVerEquipos(true)}
           onPartidas={() => setVerPartidas("1")}
@@ -864,7 +898,7 @@ export default function VisorCartasKT() {
           mazoActivo={mazoActivo}
           nombreMazo={nombreMazo}
           iconoMazo={iconoSelector}
-          onMazo={cambiarMazo}
+          onMazo={saltarABaraja}
           onInicio={volverAInicio}
           onOperadores={() => { volverAInicio(); setVerEquipos(true); }}
           onPartidas={() => { volverAInicio(); setVerPartidas("1"); }}
@@ -897,9 +931,10 @@ export default function VisorCartasKT() {
         />
 
         <div className="rejilla" ref={tiraRef}>
-          {visibles.map((c) => (
+          {visibles.map((c, i) => (
             <MiniCarta
               key={c.id}
+              indice={i}
               carta={c}
               seleccionada={estaSeleccionada(c.id)}
               activa={c.id === transicionId && c.id !== detalleId}
@@ -1100,18 +1135,23 @@ function estadoParaUsuario(user) {
   return "cargando";
 }
 
-function PantallaEstado({ texto, detalle, ayuda, accion, onAccion, accionSecundaria, onAccionSecundaria, error }) {
+function PantallaEstado({ texto, detalle, ayuda, accion, onAccion, accionSecundaria, onAccionSecundaria, error, cargando = false }) {
   return (
     <>
       <style>{estilos}</style>
-      <div className="app-visor" style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
-        <div className="panel" style={{ padding: 24, textAlign: "center" }}>
+      <div className="app-visor pantalla-acceso">
+        <div className={"panel pantalla-estado" + (cargando ? " cargando" : "")} role={cargando ? "status" : undefined}>
+          {cargando && <span className="cargador" aria-hidden="true" />}
           <p>{texto}</p>
           {detalle && <p className="tenue">{detalle}</p>}
           {ayuda && <p className="tenue">{ayuda}</p>}
           {error && <p className="error">{error}</p>}
-          {accion && <button className="btn btn-primario" onClick={onAccion}>{accion}</button>}
-          {accionSecundaria && <button className="btn" onClick={onAccionSecundaria} style={{ marginLeft: 8 }}>{accionSecundaria}</button>}
+          {(accion || accionSecundaria) && (
+            <div className="pantalla-acciones">
+              {accion && <button className="btn btn-primario" onClick={onAccion}>{accion}</button>}
+              {accionSecundaria && <button className="btn" onClick={onAccionSecundaria}>{accionSecundaria}</button>}
+            </div>
+          )}
         </div>
       </div>
     </>
@@ -1138,28 +1178,28 @@ function LoginAppwrite({ error, onLogin, onGoogleLogin, onRegister }) {
   return (
     <>
       <style>{estilos}</style>
-      <div className="app-visor" style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
-        <form className="panel" onSubmit={enviar} style={{ width: "min(360px, calc(100vw - 32px))", padding: 24 }}>
-          <h1 style={{ marginTop: 0 }}>KT Cartas</h1>
+      <div className="app-visor pantalla-acceso">
+        <form className="panel pantalla-login" onSubmit={enviar}>
+          <h1 className="portada-marca">KT Cartas</h1>
           <p className="tenue">{modo === "registro" ? "Crear cuenta" : "Acceso con Appwrite"}</p>
           {modo === "registro" && (
-            <label style={{ display: "block", marginBottom: 12 }}>
+            <label>
               Nombre (opcional)
-              <input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="name" style={{ width: "100%" }} />
+              <input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="name" />
             </label>
           )}
-          <label style={{ display: "block", marginBottom: 12 }}>
+          <label>
             Email
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" style={{ width: "100%" }} />
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" />
           </label>
-          <label style={{ display: "block", marginBottom: 16 }}>
+          <label style={{ marginBottom: 16 }}>
             Contraseña
-            <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required autoComplete="current-password" style={{ width: "100%" }} />
+            <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required autoComplete="current-password" />
           </label>
           {/* Información previa a la recogida (art. 13 RGPD): se enseña antes de
               enviar nada, y para registrarse hay que confirmar que se ha leído. */}
           {modo === "registro" && (
-            <label className="check-linea" style={{ marginBottom: 16 }}>
+            <label className="check-linea">
               <input type="checkbox" checked={leida} onChange={(e) => setLeida(e.target.checked)} required />
               <span>
                 He leído la{" "}
@@ -1168,16 +1208,18 @@ function LoginAppwrite({ error, onLogin, onGoogleLogin, onRegister }) {
             </label>
           )}
           {error && <p className="error">{error}</p>}
+          <div className="botones">
           <button className="btn btn-primario" disabled={enviando || (modo === "registro" && !leida)}>{enviando ? "Enviando…" : modo === "registro" ? "Registrarse" : "Entrar"}</button>
           {modo === "login" && (
-            <button type="button" className="btn" onClick={onGoogleLogin} disabled={enviando} style={{ marginLeft: 8 }}>
+            <button type="button" className="btn" onClick={onGoogleLogin} disabled={enviando}>
               Entrar con Google
             </button>
           )}
-          <button type="button" className="btn" onClick={() => setModo(modo === "registro" ? "login" : "registro")} style={{ marginLeft: 8 }}>
+          <button type="button" className="btn" onClick={() => setModo(modo === "registro" ? "login" : "registro")}>
             {modo === "registro" ? "Ya tengo cuenta" : "Registrarse"}
           </button>
-          <p className="tenue" style={{ fontSize: 12, marginBottom: 0 }}>
+          </div>
+          <p className="tenue pie">
             <button type="button" className="enlace" onClick={() => setVerPolitica(true)}>Privacidad</button>
             {" · "}Sin cookies de publicidad ni analítica.
           </p>
