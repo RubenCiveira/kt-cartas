@@ -258,6 +258,7 @@ label {
 .barra-baraja { padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
 .barra-baraja .selector-boton { font-size: 14px; padding: 2px 9px 2px 5px; background: transparent; }
 .barra-baraja .selector-boton img { width: 22px; height: 22px; }
+.barra-baraja .volver-indice { flex: 0 0 auto; }
 .chips-filtro { gap: 2px; }
 .chips-filtro .chip {
   background: transparent; border-color: transparent; border-radius: 6px;
@@ -460,8 +461,11 @@ label {
   .barra { padding: 8px 12px 6px; gap: 6px; }
   .selector { flex: 1 1 auto; }
   .selector-boton { max-width: 100%; width: 100%; }
-  .barra-fila.acciones { flex-wrap: nowrap; gap: 8px; }
+  .barra-fila.acciones { flex-wrap: wrap; gap: 8px; row-gap: 6px; }
   .barra-fila.acciones .btn { padding: 4px 8px; flex: 0 0 auto; }
+  .grupo-baraja { flex-wrap: nowrap; }
+  /* En móvil «Mis equipos» baja a su propia línea y se desliza si no cabe. */
+  .grupo-equipos { order: 10; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
   .contador { font-size: 12px; }
   .larga { display: none; }
   .corta { display: inline; }
@@ -912,8 +916,20 @@ label {
 }
 .cenital-imprimir[open] > summary::before { transform: rotate(90deg); }
 /* Las bandas guardadas de la baraja, en la fila de acciones. */
-.bandas-baraja { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.bandas-baraja .btn-mini { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Fila de acciones del visor: herramientas de la baraja a un lado y, separado y
+   rotulado, el grupo de «Mis equipos» (crear banda y las bandas guardadas). */
+.grupo-acciones { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.grupo-equipos {
+  padding: 3px 4px 3px 10px; border: 1px solid var(--linea); border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.grupo-etiqueta {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); white-space: nowrap;
+}
+.btn-crear-banda { border-style: dashed; }
+.btn-banda { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-banda:hover { border-color: var(--acento); color: var(--acento); }
 .cenital-cabeza { display: flex; align-items: center; gap: 8px; }
 .cenital-cabeza .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .cenital-retrato {

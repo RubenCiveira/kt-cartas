@@ -69,6 +69,9 @@ export default function BarraSuperior({
           Va con un estilo más apagado que las pestañas de sección para que se
           lea como subordinado a ellas. */}
       <div className="barra-fila barra-baraja">
+        <button className="btn btn-mini volver-indice" onClick={onInicio} title="Volver al índice de barajas">
+          ‹<span className="larga"> Barajas</span>
+        </button>
         <SelectorBarajas
           barajas={barajas}
           mazoActivo={mazoActivo}
@@ -102,27 +105,43 @@ export default function BarraSuperior({
       </div>
 
       <div className="barra-fila acciones">
-        <button className="btn btn-mini" onClick={onIndice} title="Ver todas las cartas de la baraja">
-          ☰<span className="larga"> Índice</span>
-        </button>
-        {hayFichas && (
-          <button className="btn btn-mini" onClick={onFichas} title="Ver las fichas de la baraja a tamaño real">
-            ●<span className="larga"> Fichas</span>
+        {/* Dos grupos: lo que se hace con la baraja (verla, buscar, imprimirla)
+            y, aparte y rotulado, las bandas del usuario sobre ella. */}
+        <div className="grupo-acciones grupo-baraja" role="group" aria-label="Ver la baraja">
+          <button className="btn btn-mini" onClick={onIndice} title="Ver todas las cartas de la baraja">
+            ☰<span className="larga"> Índice</span>
           </button>
-        )}
-        {hayMiniaturas && (
-          <button
-            className="btn btn-mini"
-            onClick={onMiniaturas}
-            title="Imprimir una plancha con las fotos de miniatura para recortar"
-          >
-            ◈<span className="larga"> Miniaturas</span>
-          </button>
-        )}
-        {hayCenitales && (
-          <div className="bandas-baraja" role="group" aria-label="Bandas de esta baraja">
+          {hayFichas && (
+            <button className="btn btn-mini" onClick={onFichas} title="Ver las fichas de la baraja a tamaño real">
+              ●<span className="larga"> Fichas</span>
+            </button>
+          )}
+          {hayMiniaturas && (
             <button
               className="btn btn-mini"
+              onClick={onMiniaturas}
+              title="Imprimir una plancha con las fotos de miniatura para recortar"
+            >
+              ◈<span className="larga"> Miniaturas</span>
+            </button>
+          )}
+          {hayVersiones && (
+            <button
+              className={"btn btn-mini" + (pendientes ? " btn-aviso" : "")}
+              onClick={onVersiones}
+              title="Ver qué cartas han cambiado y cuáles hay que reimprimir"
+            >
+              ⟳<span className="larga"> Actualizaciones</span>
+              {pendientes > 0 && <em className="acento"> {pendientes}</em>}
+            </button>
+          )}
+          <Buscador cartas={cartas} onIr={onIr} />
+        </div>
+        {hayCenitales && (
+          <div className="grupo-acciones grupo-equipos" role="group" aria-label="Mis equipos de esta baraja">
+            <span className="grupo-etiqueta">Mis equipos</span>
+            <button
+              className="btn btn-mini btn-crear-banda"
               onClick={onCrearBanda}
               title="Elegir agentes y nombres de esta baraja y guardarlos como banda (y, si quieres, imprimir sus fichas cenitales)"
             >
@@ -131,7 +150,7 @@ export default function BarraSuperior({
             {bandas.map((b) => (
               <button
                 key={b.id}
-                className="btn btn-mini"
+                className="btn btn-mini btn-banda"
                 onClick={() => onBanda(b)}
                 title={`${b.nombre}: ${b.operadores.map((op) => op.nombre).join(", ")}`}
               >
@@ -140,17 +159,6 @@ export default function BarraSuperior({
             ))}
           </div>
         )}
-        {hayVersiones && (
-          <button
-            className={"btn btn-mini" + (pendientes ? " btn-aviso" : "")}
-            onClick={onVersiones}
-            title="Ver qué cartas han cambiado y cuáles hay que reimprimir"
-          >
-            ⟳<span className="larga"> Actualizaciones</span>
-            {pendientes > 0 && <em className="acento"> {pendientes}</em>}
-          </button>
-        )}
-        <Buscador cartas={cartas} onIr={onIr} />
         <div className="contador">
           <b className="acento">{seleccionadas}</b>
           <span className="larga"> de {total} para imprimir</span>

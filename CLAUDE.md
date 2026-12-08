@@ -423,8 +423,13 @@ se cortan si no caben: son pruebas de formato, no sustitutos de la ficha.
 ## Bandas privadas
 
 En la fila de acciones del visor (`BarraSuperior`, solo si la baraja tiene
-alguna `datacard`) van **«Crear banda»** y un botón por cada banda del usuario
-sobre esa baraja. `App.jsx` las pide con `listarBandas()` al abrir la baraja
+alguna `datacard`) va un grupo aparte y rotulado, **«Mis equipos»**
+(`.grupo-equipos`), con «Crear banda» y un botón por cada banda del usuario
+sobre esa baraja; las herramientas de ver la baraja (índice, fichas,
+miniaturas, actualizaciones, buscador) van en `.grupo-baraja`, y contador e
+«Imprimir…» a la derecha. En móvil el grupo de equipos baja a su propia línea.
+
+`App.jsx` pide las bandas con `listarBandas()` al abrir la baraja
 —no una vez por sesión, para recoger lo cambiado en «Mis operadores»— y filtra
 por `faccion === mazoActivo` en cliente; un error deja la lista vacía sin
 estorbar al visor. «Crear banda» abre `viewer/DialogoFichasCenitales.jsx` vacío;
@@ -731,7 +736,7 @@ como chips y, debajo, las barajas de cada tipo. **Con baraja abierta** se ve el
 visor de siempre. Su barra **conserva la fila de secciones** de la portada
 (`FilaPrincipal`, exportada de `CabeceraPrincipal.jsx`, con «Barajas» activa y de
 vuelta al índice). Debajo, en una fila de segundo nivel (`.barra-baraja`), van
-el selector —un popup con el mismo árbol (tipo → baraja) para saltar sin pasar
+un botón «‹ Barajas» que vuelve al índice, el selector —un popup con el mismo árbol (tipo → baraja) para saltar sin pasar
 por la portada— y los filtros por tipo de carta, con un estilo más apagado
 (`.chips-filtro`) para que no compitan con las pestañas de sección. Ir a otra sección desde
 ahí cierra la baraja. Las barajas de resúmenes son la excepción: abren su propia
