@@ -37,6 +37,11 @@ jobs:
 
       - name: Build
         run: pnpm run build
+        env:
+          # Responsable y contacto de la política de privacidad: variables del
+          # repo (Settings → Secrets and variables → Actions → Variables).
+          VITE_PRIVACIDAD_RESPONSABLE: ${{ vars.PRIVACIDAD_RESPONSABLE }}
+          VITE_PRIVACIDAD_CONTACTO: ${{ vars.PRIVACIDAD_CONTACTO }}
 
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4

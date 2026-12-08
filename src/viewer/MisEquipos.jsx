@@ -7,7 +7,7 @@ import HojasCenitales from "../print/HojasCenitales.jsx";
 import DialogoFichasCenitales from "./DialogoFichasCenitales.jsx";
 import CabeceraPrincipal from "./CabeceraPrincipal.jsx";
 
-export default function MisEquipos({ usuario, barajas, onInicio, onMazosImpresion, mazosImpresion, avatarUrl, onLogout }) {
+export default function MisEquipos({ usuario, barajas, onInicio, onPartidas, onMazosImpresion, mazosImpresion, avatarUrl, onLogout }) {
   const [intento, setIntento] = useState(0);
   const [resultado, setResultado] = useState({ estado: "cargando", bandas: [], error: "" });
   const [bandaAbierta, setBandaAbierta] = useState(null);
@@ -34,6 +34,7 @@ export default function MisEquipos({ usuario, barajas, onInicio, onMazosImpresio
         <CabeceraPrincipal
           seccion="operadores"
           onBarajas={onInicio}
+          onPartidas={onPartidas}
           onMazosImpresion={onMazosImpresion}
           mazosImpresion={mazosImpresion}
           usuario={usuario}

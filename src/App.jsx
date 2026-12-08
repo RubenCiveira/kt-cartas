@@ -16,6 +16,7 @@ import { cartasParaImprimir, refDe, useMazosImpresion } from "./data/mazos-impre
 import { pendientesDeImprimir, useImpresiones } from "./data/impresiones.js";
 import { tieneHistorial } from "./data/versiones.js";
 import { esResumenes } from "./data/tipos-baraja.js";
+import PoliticaPrivacidad from "./viewer/PoliticaPrivacidad.jsx";
 import { actualizarBanda, crearBanda, completeVerification, getSessionUser, listarBandas, login, loginWithGoogle, logout, register, requestAccessReview, sendVerification, userAvatarUrl } from "./appwrite.js";
 import { getFormato, STORAGE_KEY_FORMATO } from "./print/formatos.js";
 import {
@@ -45,6 +46,9 @@ import Indice from "./viewer/Indice.jsx";
 import Portada from "./viewer/Portada.jsx";
 import MazosImpresion from "./viewer/MazosImpresion.jsx";
 import MisEquipos from "./viewer/MisEquipos.jsx";
+import Partidas from "./viewer/Partidas.jsx";
+import Liga from "./viewer/Liga.jsx";
+import { usePartidas } from "./data/partidas.js";
 import AnadirAMazo from "./viewer/AnadirAMazo.jsx";
 import DialogoVersiones from "./viewer/DialogoVersiones.jsx";
 import ConfirmarImpresion from "./viewer/ConfirmarImpresion.jsx";
@@ -108,6 +112,11 @@ export default function VisorCartasKT() {
   const [hojaAmpliada, setHojaAmpliada] = useState(null);
   const [verFichas, setVerFichas] = useState(false);
   const [verEquipos, setVerEquipos] = useState(inicial.equipos);
+  // Sección de partidas: "1" la lista, "nueva" el montaje, o el id de una partida.
+  const [verPartidas, setVerPartidas] = useState(inicial.partidas);
+  // Liga: la pestaña abierta (calendario, clasificación, torneo:<id>…), o null.
+  const [verLiga, setVerLiga] = useState(inicial.liga);
+  const partidas = usePartidas();
   // Miniaturas de papel: si está abierto el diálogo, y la plancha ya resuelta
   // (qué unidades y con qué foto) que hay que imprimir. Mientras haya una
   // plancha resuelta, la hoja de impresión es la de miniaturas y no la del
@@ -451,13 +460,15 @@ export default function VisorCartasKT() {
 
   // Reflejar el estado en la URL
   useEffect(() => {
-    escribirHash({ equipos: verEquipos, imprimir: mazoImpresion, baraja: mazoActivo, grupo, tipos: filtro, carta: detalleId });
-  }, [verEquipos, mazoImpresion, mazoActivo, grupo, filtro, detalleId]);
+    escribirHash({ liga: verLiga, partidas: verPartidas, equipos: verEquipos, imprimir: mazoImpresion, baraja: mazoActivo, grupo, tipos: filtro, carta: detalleId });
+  }, [verLiga, verPartidas, verEquipos, mazoImpresion, mazoActivo, grupo, filtro, detalleId]);
 
   // Y al revés: alguien pega una URL o usa atrás/adelante
   useEffect(() => {
     const alCambiarHash = () => {
       const h = leerHash();
+      setVerLiga(h.liga);
+      setVerPartidas(h.partidas);
       setVerEquipos(h.equipos);
       setMazoImpresion(h.imprimir);
       if (h.baraja !== mazoActivo) {
@@ -621,6 +632,50 @@ export default function VisorCartasKT() {
     return <PantallaEstado texto={errorCarga} accion="Reintentar" onAccion={reintentarCarga} />;
   }
 
+  if (verLiga) {
+    return (
+      <>
+        <style>{estilos}</style>
+        <Liga
+          key={usuario.$id}
+          usuario={usuario}
+          barajas={todasBarajas}
+          vista={verLiga}
+          onVista={setVerLiga}
+          onBarajas={() => setVerLiga(null)}
+          onOperadores={() => { setVerLiga(null); setVerEquipos(true); }}
+          onPartidas={() => { setVerLiga(null); setVerPartidas("1"); }}
+          onMazosImpresion={() => { setVerLiga(null); abrirMazos(); }}
+          mazosImpresion={mazosImpresion.mazos.length}
+          avatarUrl={userAvatarUrl(usuario)}
+          onLogout={cerrarSesion}
+        />
+      </>
+    );
+  }
+
+  if (verPartidas) {
+    return (
+      <>
+        <style>{estilos}</style>
+        <Partidas
+          key={usuario.$id}
+          usuario={usuario}
+          barajas={todasBarajas}
+          partidas={partidas}
+          partidaId={verPartidas}
+          onPartida={setVerPartidas}
+          onBarajas={() => setVerPartidas(null)}
+          onOperadores={() => { setVerPartidas(null); setVerEquipos(true); }}
+          onMazosImpresion={() => { setVerPartidas(null); abrirMazos(); }}
+          mazosImpresion={mazosImpresion.mazos.length}
+          avatarUrl={userAvatarUrl(usuario)}
+          onLogout={cerrarSesion}
+        />
+      </>
+    );
+  }
+
   if (verEquipos) {
     return (
       <>
@@ -632,6 +687,7 @@ export default function VisorCartasKT() {
           avatarUrl={userAvatarUrl(usuario)}
           onLogout={cerrarSesion}
           onInicio={() => setVerEquipos(false)}
+          onPartidas={() => { setVerEquipos(false); setVerPartidas("1"); }}
           onMazosImpresion={() => { setVerEquipos(false); abrirMazos(); }}
           mazosImpresion={mazosImpresion.mazos.length}
         />
@@ -724,6 +780,7 @@ export default function VisorCartasKT() {
           onBaraja={cambiarMazo}
           onMazosImpresion={() => abrirMazos()}
           onMisEquipos={() => setVerEquipos(true)}
+          onPartidas={() => setVerPartidas("1")}
           mazosImpresion={mazosImpresion.mazos.length}
           usuario={usuario}
           avatarUrl={userAvatarUrl(usuario)}
@@ -752,6 +809,10 @@ export default function VisorCartasKT() {
           hayFichas={!!fichas}
           onFichas={() => setVerFichas(true)}
           onInicio={volverAInicio}
+          onOperadores={() => { volverAInicio(); setVerEquipos(true); }}
+          onPartidas={() => { volverAInicio(); setVerPartidas("1"); }}
+          onMazosImpresion={() => { volverAInicio(); abrirMazos(); }}
+          mazosImpresion={mazosImpresion.mazos.length}
           usuario={usuario}
           avatarUrl={userAvatarUrl(usuario)}
           onLogout={cerrarSesion}
@@ -805,6 +866,10 @@ export default function VisorCartasKT() {
           iconoMazo={iconoSelector}
           onMazo={cambiarMazo}
           onInicio={volverAInicio}
+          onOperadores={() => { volverAInicio(); setVerEquipos(true); }}
+          onPartidas={() => { volverAInicio(); setVerPartidas("1"); }}
+          onMazosImpresion={() => { volverAInicio(); abrirMazos(); }}
+          mazosImpresion={mazosImpresion.mazos.length}
           tipos={tipos}
           filtro={filtro}
           onFiltro={setFiltro}
@@ -1055,6 +1120,8 @@ function PantallaEstado({ texto, detalle, ayuda, accion, onAccion, accionSecunda
 
 function LoginAppwrite({ error, onLogin, onGoogleLogin, onRegister }) {
   const [modo, setModo] = useState("login");
+  const [verPolitica, setVerPolitica] = useState(false);
+  const [leida, setLeida] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1077,7 +1144,7 @@ function LoginAppwrite({ error, onLogin, onGoogleLogin, onRegister }) {
           <p className="tenue">{modo === "registro" ? "Crear cuenta" : "Acceso con Appwrite"}</p>
           {modo === "registro" && (
             <label style={{ display: "block", marginBottom: 12 }}>
-              Nombre
+              Nombre (opcional)
               <input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="name" style={{ width: "100%" }} />
             </label>
           )}
@@ -1089,8 +1156,19 @@ function LoginAppwrite({ error, onLogin, onGoogleLogin, onRegister }) {
             Contraseña
             <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required autoComplete="current-password" style={{ width: "100%" }} />
           </label>
+          {/* Información previa a la recogida (art. 13 RGPD): se enseña antes de
+              enviar nada, y para registrarse hay que confirmar que se ha leído. */}
+          {modo === "registro" && (
+            <label className="check-linea" style={{ marginBottom: 16 }}>
+              <input type="checkbox" checked={leida} onChange={(e) => setLeida(e.target.checked)} required />
+              <span>
+                He leído la{" "}
+                <button type="button" className="enlace" onClick={() => setVerPolitica(true)}>política de privacidad</button>
+              </span>
+            </label>
+          )}
           {error && <p className="error">{error}</p>}
-          <button className="btn btn-primario" disabled={enviando}>{enviando ? "Enviando…" : modo === "registro" ? "Registrarse" : "Entrar"}</button>
+          <button className="btn btn-primario" disabled={enviando || (modo === "registro" && !leida)}>{enviando ? "Enviando…" : modo === "registro" ? "Registrarse" : "Entrar"}</button>
           {modo === "login" && (
             <button type="button" className="btn" onClick={onGoogleLogin} disabled={enviando} style={{ marginLeft: 8 }}>
               Entrar con Google
@@ -1099,7 +1177,12 @@ function LoginAppwrite({ error, onLogin, onGoogleLogin, onRegister }) {
           <button type="button" className="btn" onClick={() => setModo(modo === "registro" ? "login" : "registro")} style={{ marginLeft: 8 }}>
             {modo === "registro" ? "Ya tengo cuenta" : "Registrarse"}
           </button>
+          <p className="tenue" style={{ fontSize: 12, marginBottom: 0 }}>
+            <button type="button" className="enlace" onClick={() => setVerPolitica(true)}>Privacidad</button>
+            {" · "}Sin cookies de publicidad ni analítica.
+          </p>
         </form>
+        {verPolitica && <PoliticaPrivacidad onCerrar={() => setVerPolitica(false)} />}
       </div>
     </>
   );

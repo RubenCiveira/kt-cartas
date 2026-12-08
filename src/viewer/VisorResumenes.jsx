@@ -3,7 +3,7 @@
 // la previsualización a escala de las hojas y poco más.
 
 import HojaA5, { HOJA_ALTO, HOJA_ANCHO } from "../print/HojaA5.jsx";
-import MenuUsuario from "./MenuUsuario.jsx";
+import { FilaPrincipal } from "./CabeceraPrincipal.jsx";
 
 export default function VisorResumenes({
   hojas,
@@ -17,6 +17,10 @@ export default function VisorResumenes({
   hayFichas,
   onFichas,
   onInicio,
+  onOperadores,
+  onPartidas,
+  onMazosImpresion,
+  mazosImpresion,
   usuario,
   avatarUrl,
   onLogout,
@@ -26,8 +30,18 @@ export default function VisorResumenes({
   return (
     <div className="app-visor resumenes">
       <header className="barra">
+        <FilaPrincipal
+          seccion="barajas"
+          onBarajas={onInicio}
+          onOperadores={onOperadores}
+          onPartidas={onPartidas}
+          onMazosImpresion={onMazosImpresion}
+          mazosImpresion={mazosImpresion}
+          usuario={usuario}
+          avatarUrl={avatarUrl}
+          onLogout={onLogout}
+        />
         <div className="barra-fila">
-          <button className="btn btn-mini" onClick={onInicio}>Inicio</button>
           <strong>{nombreMazo}</strong>
           <span className="tenue larga">
             {hojas.length} hoja(s) A5 · {HOJA_ANCHO} × {HOJA_ALTO} mm
@@ -47,7 +61,6 @@ export default function VisorResumenes({
             <button className="btn btn-primario btn-mini" onClick={onImprimir}>
               Imprimir {marcadas.length} hoja(s)…
             </button>
-            <MenuUsuario usuario={usuario} avatarUrl={avatarUrl} onLogout={onLogout} />
           </div>
         </div>
       </header>

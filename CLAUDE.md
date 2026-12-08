@@ -14,7 +14,8 @@ descripción funcional (filtros, índice, buscador, formatos de impresión).
 - `src/appwrite.js` — cliente único de Appwrite. Exporta `listBucketFiles` (lista
   paginada del bucket), `fetchJsonFile` (descarga y parsea un JSON) y `fileUrl`
   (URL de vista de un fichero); además de la sesión: `login`, `register`,
-  `sendVerification`, `completeVerification`, `requestAccessReview`, `logout`.
+  `sendVerification`, `completeVerification`, `requestAccessReview`, `logout`,
+  y los derechos RGPD: `exportarMisDatos` y `borrarCuenta`.
 - `src/data/decks.js` — `cargarBarajasRemotas()` lista los JSON del bucket,
   acepta cualquier `*.json`, los ordena con `ordenDeck()` y normaliza cada carta
   con `migrarCarta()`.
@@ -60,6 +61,31 @@ plantilla en `.env.example`:
     VITE_APPWRITE_PROJECT_ID
     VITE_APPWRITE_ASSETS_BUCKET_ID
     VITE_APPWRITE_REVIEW_FUNCTION_ID
+    VITE_APPWRITE_DELETE_ACCOUNT_FUNCTION_ID
+    VITE_APPWRITE_PARTIDAS_FUNCTION_ID
+
+## Privacidad (RGPD)
+
+La app trata datos personales (cuentas, solicitudes de acceso, bandas, mazos,
+impresiones), así que cumple lo básico del RGPD y **hay que mantenerlo al
+cambiar qué se guarda o a quién se manda**:
+
+- `viewer/PoliticaPrivacidad.jsx` es la información del art. 13. Se abre desde
+  la pantalla de acceso (registrarse exige marcar que se ha leído) y desde el
+  menú de usuario. Una tabla nueva, otro proveedor de login o un servicio
+  externo nuevo obligan a cambiar el texto y `REVISION_POLITICA`
+  (`src/privacidad.js`). Responsable y contacto salen de
+  `VITE_PRIVACIDAD_RESPONSABLE` y `VITE_PRIVACIDAD_CONTACTO` (en Pages, de las
+  variables del repo `PRIVACIDAD_*`); sin ellas la política sale con un aviso.
+- «Mis datos y privacidad» (`viewer/DialogoMisDatos.jsx`, desde `MenuUsuario`)
+  descarga un JSON con todo (`exportarMisDatos()`) y borra la cuenta
+  (`borrarCuenta()`, que ejecuta la Function `delete_account` de `app-write`).
+  **Una tabla nueva con datos de usuario** tiene que entrar en los dos: en
+  `exportarMisDatos()` y en `USER_TABLE_IDS` de esa Function.
+- Nada de recursos de terceros en tiempo de carga: las fuentes van
+  empaquetadas con `@fontsource` (importadas en `main.jsx`) en vez de Google
+  Fonts, que recibía la IP de cada visitante. Ni analítica ni cookies que no
+  sean imprescindibles; si algún día las hubiera, necesitarían consentimiento.
 
 ## Mapa de `src/`
 
@@ -85,6 +111,13 @@ plantilla en `.env.example`:
     viewer/Portada.jsx   índice de barajas por tipo (la pantalla de entrada)
     viewer/SelectorBarajas.jsx  popup anidado de la barra para cambiar de baraja
     viewer/useDock.js    magnificación por distancia al puntero
+    viewer/Liga.jsx      calendario de partidas, clasificación, torneos y ligas
+    data/liga.js         liga activa, clasificación y agrupación del calendario
+    data/marcadores.js   marcadores de reglas (orden, activación, heridas, ofuscado…) para la partida
+    data/partidas.js     modelo de la mesa: liga (fila de `partida_estados`) y libres (`usePartidas()`)
+    viewer/Partidas.jsx  sección «Partidas»: lista y montaje de una partida
+    viewer/ModoPartida.jsx  la partida en la mesa: carta, marcadores, mano y barajas auxiliares
+    viewer/MesaLiga.jsx  la mesa de una partida de liga: carga, guardado, turno y cierre
 
 ## Resúmenes de reglas
 
@@ -447,6 +480,68 @@ La simulación modela la sesión, el alta, la actualización y el listado de ban
 esquema local; comprueba permisos enviados, filtros, paginación y errores 401/404. No sustituye una
 prueba de aislamiento entre dos usuarios contra Appwrite real.
 
+## Liga: partidas programadas, torneos y clasificación
+
+Sección «Liga» (`viewer/Liga.jsx`, `#liga=<pestaña>`): el calendario compartido
+de quién juega contra quién, la clasificación y los torneos. **No es la mesa de
+juego**: eso es la sección «Partidas» (`data/partidas.js`, `ModoPartida`), que
+lleva las cartas y los marcadores de un jugador. Se tocan en un punto: el estado
+de los operativos de cada jugador durante una partida de liga (ver abajo).
+
+Pestañas: `calendario`, `clasificacion`, `torneos`, `torneo:<id>` y, para
+masters, `ligas`. La pestaña «Liga» de `CabeceraPrincipal` navega por hash si no
+recibe `onLiga`, así que las demás secciones no tienen que conocerla.
+
+**Tablas** (todas en `kt_cartas`, lectura para `label:aceptado`):
+
+| Tabla | Quién escribe | Qué guarda |
+| ----- | ------------- | ---------- |
+| `jugadores` | Function `partidas` (`perfil`, `baja`) | `$id` = `userId`, `nombre` de jugador |
+| `ligas` | `label:master`, directo | `nombre`, `inicio` |
+| `torneos` | `label:master`, directo | `nombre`, `descripcion`, `inicio` |
+| `partidas` | Function `partidas` | jugadores A/B, `fecha`, `lugar`, `estado`, facción y banda de cada lado, `turno`, puntos, `cerrada` |
+| `partida_estados` | el propio jugador, directo | una fila por jugador y partida (`<partidaId>_a` / `_b`), `estado` JSON |
+
+**Por qué una Function.** Una partida es de dos personas y de los masters, y
+Appwrite no deja que un cliente conceda permisos de fila a otro usuario. Además
+quién cierra y con qué puntos decide la clasificación: si los jugadores pudieran
+editar la fila, cualquiera se apuntaría una victoria. `accionLiga(accion, datos)`
+(`src/appwrite.js`) ejecuta la Function; sus reglas están en
+`../app-write/functions/partidas/src/reglas.js`, y `data/liga.js` solo decide qué
+botones enseñar (`puedeGestionar`). Si cambia una regla, cambia allí.
+
+Ciclo: `pendiente` → (cada jugador elige facción; un master puede por los dos) →
+`empezar` → `en_curso` (con `turno`) → `cerrar` con los puntos de cada uno →
+`cerrada`. `cancelar` desde pendiente o en curso. Cierran los dos jugadores o un
+master. Un jugador crea partidas sueltas en las que juega; las de torneo, y las
+de otros, solo un master.
+
+**Clasificación.** La liga activa es la de inicio más reciente de las ya
+empezadas (o la próxima si ninguna ha empezado), y dura hasta el inicio de la
+siguiente. Cuentan las partidas `cerrada` cuya `fecha` cae en ese periodo, se
+jueguen sueltas o en torneo. Orden: victorias, menos derrotas, diferencia de
+puntos, nombre (`clasificacion()` en `data/liga.js`). El detalle de un torneo
+usa la misma tabla con sus partidas.
+
+**Estado de operativos (para la mesa de juego).** Al empezar, la Function crea
+`partida_estados/<partidaId>_a` y `_b` con `update` solo para su jugador; al
+cerrar o cancelar se lo quita y el estado queda congelado. La mesa guarda con
+`guardarEstadoJugador(partidaId, lado, estado)`: `estado` es libre (lo define
+`ModoPartida`), se guarda como JSON de hasta 64 KB, y el rival puede leerlo.
+El turno compartido no va ahí sino en `partidas.turno`, con la acción `turno`.
+
+**Privacidad.** Es lo único de la app que ven otros usuarios: apuntarse es
+explícito («Apuntarme» con un nombre de jugador, nunca el email) y la política
+lo dice. `exportarMisDatos()` incluye perfil, partidas y estados; al borrar la
+cuenta `delete_account` borra `jugadores` y `partida_estados` y **anonimiza** sus
+partidas (su lado pasa a `"eliminado"`, `JUGADOR_ELIMINADO`) para que el rival
+conserve el resultado. La clasificación ignora ese lado.
+
+El label `master` se pone a mano en la consola de Appwrite, como `aceptado`.
+
+Comprobaciones: `node --test src/data/liga.test.mjs` aquí, y
+`npm test` en `../app-write/functions/partidas/` para las reglas.
+
 ## Mazos de impresión
 
 Listas de cartas **de varias barajas** que el usuario arma para reimprimir de
@@ -484,6 +579,54 @@ mezclado no hay nombre ni icono compartido que poner detrás. Por lo mismo, el
 `id` de una carta dentro del mazo es su referencia entera: dos barajas usan `c3`
 las dos, y las hojas necesitan ids únicos dentro de la tirada (y así comparten
 sin chocar el registro de exclusiones con las cartas de las barajas).
+
+## Partidas
+
+Sección de la cabecera («Partidas», `#partidas=1`) con dos clases de partida
+sobre la misma mesa de juego (`ModoPartida`):
+
+- **De liga** (`#partidas=liga:<id>`, `viewer/MesaLiga.jsx`): las de la tabla
+  `partidas` de Appwrite en las que juegas, en curso. La fila compartida dice
+  la facción y banda de cada lado y el punto de inflexión (`turno`), y solo la
+  escribe la Function `partidas` (`accionLiga`: aquí `turno` y `cerrar`). Tu
+  mesa —operativos y cartas en juego, auxiliares, marcadores, PM y PV— va en
+  **tu** fila de `partida_estados` (`<partidaId>_<lado>`), con
+  `estadoDeMesa()` / `mesaDeEstado()` y un guardado retrasado (`RETRASO_GUARDADO`)
+  para no escribir a cada toque; al salir o cerrar se vacía lo pendiente. La
+  fila llega como `{}` al empezar, y entonces se monta la mesa con la facción
+  fija de tu lado (`MontarPartida` con `fijo`). El turno lo pueden pasar los
+  dos: `rondaDeLiga()` compara con el `turno` recién leído para no sumar dos
+  veces, y si el rival va por delante (se relee cada `CADA_CUANTO_LEER`) un
+  aviso ofrece preparar tus operativos. «Cerrar partida» manda el resultado,
+  con los PV de cada lado sacados de las dos filas de estado y corregibles.
+  Desde el diálogo de una partida de la liga, «Abrir mi mesa» lleva aquí.
+- **Libres**: sin rival registrado, solo en este navegador (`localStorage`,
+  `kt-partidas-v1`, `usePartidas()`). «Terminar» la borra.
+
+**Montar** (`viewer/Partidas.jsx`) es elegir tres cosas: *mi baraja de
+operadores* —una banda guardada, con sus copias y nombres, o una baraja con
+fichas de datos, un operativo de cada—; *qué está en juego* —qué operativos
+salen y qué cartas de apoyo van a la mano; por defecto todo salvo el equipo,
+que se elige en cada partida (`enJuegoPorDefecto`)—; y las *barajas
+auxiliares*, que se consultan en pestañas a los lados. Como los mazos de
+impresión, la partida guarda **referencias** (`cartaId`, claves de baraja), y
+`resolverPartida()` devuelve aparte los operativos cuya carta ya no existe.
+
+**En la mesa** (`viewer/ModoPartida.jsx`) la mecánica es la del modo partida
+de warhost: la carta en el centro escalada al hueco (`CartaEscalada`, que
+también usa el cajón lateral al ancho), los marcadores del operativo a su
+derecha (debajo en móvil de pie) y abajo **la mano**: un naipe por operativo y
+por carta de apoyo, en abanico mientras asome `ASOMA_MINIMO` de cada uno y en
+fila deslizable si no. La barra lleva el punto de inflexión, activados, PM y
+PV. «Salir» conserva la partida; «Terminar» la borra.
+
+**Los marcadores son datos** (`data/marcadores.js`): cada uno declara su
+`tipo` (`exclusivo`, `alternar`, `contador`, `heridas`, `derivado`) y si se
+reinicia al empezar un punto de inflexión (`alNuevaRonda`), y el panel pinta
+el control que pide el tipo. Añadir uno es añadir una entrada. Herido e
+incapacitado son derivados de las heridas contra `stats.her`, no se marcan a
+mano. Las fichas propias de la facción salen del bloque `fichas` de su baraja
+(`fichasDeFaccion`). Comprobaciones: `node --test src/data/partidas.test.mjs`.
 
 ## Actualizaciones y barajas impresas
 
@@ -585,9 +728,14 @@ irían al revés.
 
 Dos niveles. **Sin baraja abierta** se está en la portada: los tipos de baraja
 como chips y, debajo, las barajas de cada tipo. **Con baraja abierta** se ve el
-visor de siempre, y la barra lleva el botón de inicio y el selector, un popup
-con el mismo árbol (tipo → baraja) para saltar sin pasar por la portada. Las
-barajas de resúmenes son la excepción: abren su propia pantalla.
+visor de siempre. Su barra **conserva la fila de secciones** de la portada
+(`FilaPrincipal`, exportada de `CabeceraPrincipal.jsx`, con «Barajas» activa y de
+vuelta al índice). Debajo, en una fila de segundo nivel (`.barra-baraja`), van
+el selector —un popup con el mismo árbol (tipo → baraja) para saltar sin pasar
+por la portada— y los filtros por tipo de carta, con un estilo más apagado
+(`.chips-filtro`) para que no compitan con las pestañas de sección. Ir a otra sección desde
+ahí cierra la baraja. Las barajas de resúmenes son la excepción: abren su propia
+pantalla, con la misma fila de secciones encima.
 
 Lo manda el hash (ver `estado-url.js`): `#baraja=…` es el visor, y su ausencia,
 la portada, donde `#grupo=equipos` recuerda qué tipo estaba desplegado. Una

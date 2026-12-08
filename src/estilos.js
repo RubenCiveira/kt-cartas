@@ -7,7 +7,9 @@
 // sale por la impresora son el mismo render.
 
 export default `
-@import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,600;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap');
+/* Barlow y Barlow Condensed van empaquetadas (@fontsource, importadas en
+   main.jsx). Cargarlas de Google Fonts mandaba la IP de cada visitante a
+   Google sin base legal (RGPD; LG München, 2022). */
 
 /* Registrada para que el efecto dock pueda interpolarse y animarse */
 @property --z {
@@ -85,6 +87,20 @@ label {
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn:disabled:hover { border-color: var(--linea); }
 .btn.ancho { width: 100%; margin-top: 12px; }
+.btn-peligro { border-color: var(--error); color: var(--error); }
+.btn-peligro:hover:not(:disabled) { background: rgba(249, 112, 102, 0.12); border-color: var(--error); }
+/* Botón con aspecto de enlace: abre diálogos (la política) sin navegar. */
+.enlace {
+  background: none; border: 0; padding: 0; cursor: pointer; font: inherit;
+  color: var(--acento); text-decoration: underline;
+}
+.modal h3 {
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 14px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #EFE9DA; margin: 18px 0 0;
+}
+.modal ul.parrafo { padding-left: 18px; }
+.modal ul.parrafo li + li { margin-top: 6px; }
+.modal a { color: var(--acento); }
 .check-linea {
   display: flex; align-items: center; gap: 8px; color: var(--texto);
   font-size: 13px; cursor: pointer; margin: 0; text-transform: none;
@@ -235,6 +251,23 @@ label {
 .chip:hover { border-color: var(--acento); }
 .chip.activa { border-color: var(--acento); color: var(--acento); background: rgba(47, 184, 166, 0.12); }
 .chip.activa::before { content: "✓ "; }
+
+/* Fila de la baraja abierta: selector y filtros, un nivel por debajo de las
+   pestañas de sección. Los chips de filtro no llevan fondo ni borde en reposo
+   y son más pequeños, para no competir con «Barajas · Mis operadores…». */
+.barra-baraja { padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.barra-baraja .selector-boton { font-size: 14px; padding: 2px 9px 2px 5px; background: transparent; }
+.barra-baraja .selector-boton img { width: 22px; height: 22px; }
+.chips-filtro { gap: 2px; }
+.chips-filtro .chip {
+  background: transparent; border-color: transparent; border-radius: 6px;
+  padding: 3px 8px; font-size: 11px; opacity: 0.85;
+}
+.chips-filtro .chip:hover { border-color: transparent; color: #EFE9DA; opacity: 1; }
+.chips-filtro .chip.activa {
+  background: rgba(47, 184, 166, 0.10); border-color: transparent; opacity: 1;
+}
+.chips-filtro .chip.activa::before { content: none; }
 
 .barra-fila.acciones { justify-content: flex-start; }
 .contador { color: var(--tenue); font-size: 12px; white-space: nowrap; margin-left: auto; }
@@ -988,6 +1021,202 @@ label {
 
 /* ---------- Impresión ---------- */
 @page { size: A4; margin: 6mm; }
+/* ---------- Partidas ---------- */
+/* Montaje: un formulario sobre la portada, con los grupos de casillas. */
+.mp-montar { display: grid; gap: 14px; }
+.mp-montar .portada-grupo-titulo { margin: 0; }
+.portada-grupo-titulo:has(> button) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mp-campo { display: grid; gap: 4px; max-width: 520px; font-size: 13px; }
+.mp-campo > span { color: var(--tenue); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.mp-campo input, .mp-campo select, .mp-cajon-buscar {
+  background: var(--fondo); color: var(--texto); border: 1px solid var(--linea);
+  border-radius: 6px; padding: 8px 10px; font: inherit;
+}
+.mp-grupo { border: 1px solid var(--linea); border-radius: 10px; padding: 10px 14px 12px; margin: 0; }
+.mp-grupo legend {
+  display: flex; align-items: center; gap: 8px; padding: 0 6px;
+  color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif; font-size: 15px;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.mp-grupo legend em { font-style: normal; font-size: 12px; text-transform: none; letter-spacing: 0; }
+.mp-opciones { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.mp-opcion { display: flex; gap: 8px; align-items: baseline; font-size: 13px; padding: 3px 0; cursor: pointer; }
+.mp-nota { font-size: 12px; margin-top: 22px; }
+
+/* En la mesa: toda la ventana. Arriba la barra, en medio la carta con sus
+   marcadores y las pestañas de las barajas auxiliares a los lados, abajo la
+   mano de naipes. */
+.mp {
+  position: fixed; inset: 0; z-index: 55;
+  display: flex; flex-direction: column; height: 100dvh;
+  background: var(--fondo); color: var(--texto);
+}
+.mp-barra {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid var(--linea);
+  background: var(--panel);
+}
+.mp-titulo {
+  flex: 1 1 200px; min-width: 0; margin: 0; color: #EFE9DA;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mp-titulo .tenue { font-size: 14px; text-transform: none; letter-spacing: 0; }
+.mp-ronda { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tenue); }
+.mp-ronda strong { color: var(--texto); }
+.mp-contador { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.mp-contador strong { color: var(--acento); }
+.mp-acciones { display: flex; gap: 6px; align-items: center; }
+.mp-guardado { font-size: 11px; color: var(--tenue); white-space: nowrap; }
+.mp-guardado.error { color: var(--error); }
+.mp-guardado.guardando { color: var(--acento); }
+.mp-aviso-ronda { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 12px 0; }
+.mp-progreso { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--linea); }
+.mp-progreso span { display: block; height: 100%; background: var(--acento); transition: width 0.2s ease; }
+.mp-aviso { margin: 8px 12px 0; }
+
+.mp-cuerpo { flex: 1; min-height: 0; display: flex; }
+.mp-centro { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.mp-escena { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+.mp-caras { justify-content: center; }
+.mp-carta { flex: 1; min-height: 0; }
+.mp-carta.activada { opacity: 0.6; filter: grayscale(0.4); }
+.mp-lienzo { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
+.mp-lienzo.al-ancho { height: auto; place-items: start center; }
+
+/* Marcadores del operativo que se está viendo: columna a la derecha. */
+.mp-marcadores {
+  flex: none; width: 230px; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; border-left: 1px solid var(--linea); overflow-y: auto; background: var(--panel);
+}
+.mp-marcadores-nombre {
+  margin: 0 0 4px; display: grid; color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.mp-marcadores-nombre .tenue { font-size: 12px; }
+.mp-marcadores button {
+  min-height: 40px; background: var(--fondo); color: var(--texto); border: 1px solid var(--linea);
+  border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.mp-marcadores button:hover:not(:disabled) { border-color: var(--acento); }
+.mp-marcadores button:disabled { opacity: 0.4; cursor: default; }
+.mp-marcadores button.marcado { color: #fff; font-weight: 600; }
+.mp-segmentado { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.mp-paso { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px; text-align: center; font-size: 13px; }
+.mp-paso button { font-size: 18px; }
+.mp-paso strong { color: var(--acento); font-size: 17px; }
+.mp-derivado {
+  border: 2px solid; border-radius: 6px; padding: 6px; text-align: center;
+  font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.mp-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin-top: 4px; }
+.mp-marcadores .mp-ficha { display: grid; justify-items: center; gap: 2px; padding: 4px; opacity: 0.55; }
+.mp-marcadores .mp-ficha.marcado { opacity: 1; border-color: var(--acento); background: rgba(47, 184, 166, 0.15); }
+.mp-ficha img { width: 34px; height: 34px; object-fit: contain; }
+.mp-ficha > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #EFE9DA; color: #14181f; font-weight: 700; }
+.mp-ficha small { font-size: 9px; line-height: 1.1; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Pestañas de las barajas auxiliares, en vertical pegadas a cada borde. */
+.mp-lateral { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 0; }
+.mp-lateral button {
+  writing-mode: vertical-rl; padding: 12px 6px; max-height: 40%;
+  background: var(--panel); color: var(--texto); border: 1px solid var(--linea); cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.mp-lateral button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-lateral.izq button { border-left: 0; border-radius: 0 8px 8px 0; transform: rotate(180deg); }
+.mp-lateral.der button { border-right: 0; border-radius: 8px 0 0 8px; }
+.mp-lateral button:hover, .mp-lateral button.activa { color: var(--acento); border-color: var(--acento); }
+
+.mp-cajon-fondo { position: absolute; inset: 0; z-index: 5; background: rgba(6, 10, 18, 0.5); }
+.mp-cajon {
+  position: absolute; top: 0; bottom: 0; width: min(440px, 92vw);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  background: var(--panel); box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+}
+.mp-cajon.izq { left: 0; border-right: 3px solid var(--acento); }
+.mp-cajon.der { right: 0; border-left: 3px solid var(--acento); }
+.mp-cajon-cabecera { display: flex; align-items: center; gap: 8px; }
+.mp-cajon-cabecera h2 {
+  flex: 1; min-width: 0; margin: 0; color: #EFE9DA; font-family: 'Barlow Condensed', sans-serif;
+  font-size: 17px; letter-spacing: 0.05em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mp-cajon-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.mp-cajon-lista button {
+  width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 8px 6px; text-align: left;
+  background: none; color: var(--texto); border: 0; border-bottom: 1px solid var(--linea); font: inherit; font-size: 13px; cursor: pointer;
+}
+.mp-cajon-lista button:hover { color: var(--acento); }
+.mp-cajon-lista .tenue { font-size: 11px; white-space: nowrap; }
+.mp-cajon-carta { flex: 1; overflow-y: auto; }
+
+/* La mano: solo asoma la cabecera de cada naipe (--asoma), en abanico
+   desde un punto por debajo de la pantalla. El elegido sube. */
+.mp-mano { position: relative; flex: none; height: 92px; overflow: hidden; border-top: 1px solid var(--linea); }
+.mp-naipe {
+  --asoma: 48px;
+  position: absolute; top: calc(100% - var(--asoma));
+  box-sizing: border-box; width: 116px; height: 124px; padding: 4px;
+  display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer;
+  background: #EFE9DA; border: 2px solid #5A6B7A; border-radius: 6px;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5);
+  transform-origin: 50% 180%; transition: top 0.15s ease;
+}
+.mp-naipe-nombre {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  padding: 0 5px; border-block: 3px solid transparent; background: #14181f; color: #f5f0e4;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 600; line-height: 1.15;
+  letter-spacing: 0.03em; text-transform: uppercase;
+}
+.mp-naipe.apoyo { background: #DCE7E5; border-color: #1F7A6D; }
+.mp-naipe.apoyo .mp-naipe-nombre { background: #1F4F49; }
+.mp-naipe-tipo { color: #1F4F49; font-size: 10px; padding: 0 4px; }
+.mp-naipe-marcas { display: flex; flex-wrap: wrap; gap: 2px; }
+.mp-naipe-marcas i {
+  font-style: normal; font-size: 10px; font-weight: 700; color: #fff; padding: 0 4px; border-radius: 3px; line-height: 15px;
+}
+.mp-naipe-heridas {
+  display: inline-block; min-width: 1.3em; margin-right: 4px; padding: 0 3px; border-radius: 0.65em;
+  text-align: center; background: var(--acento); color: #0E1420; font-style: normal; font-weight: 700;
+}
+.mp-naipe-heridas.herido { background: #E0A83C; }
+.mp-naipe:hover:not(.activa) { --asoma: 58px; }
+.mp-naipe.activa { --asoma: 72px; z-index: 1; border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento); }
+.mp-naipe.activa .mp-naipe-nombre { background: var(--acento); color: #0E1420; }
+.mp-naipe.activado:not(.activa) { filter: brightness(0.55); }
+.mp-naipe.incapacitado .mp-naipe-nombre { background: var(--error); color: #0E1420; text-decoration: line-through; }
+.mp-mano.desplazable {
+  display: flex; overflow-x: auto; overflow-y: hidden; padding: 0 12px;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.mp-mano.desplazable::-webkit-scrollbar { display: none; }
+.mp-mano.desplazable .mp-naipe { position: relative; flex: none; }
+.mp-mano.desplazable .mp-naipe + .mp-naipe { margin-left: -22px; }
+.mp-modal { z-index: 70; }
+
+/* Móvil de pie: los marcadores bajan bajo la carta, en fila que se desliza. */
+@media (max-width: 760px) {
+  .mp-centro { flex-direction: column; }
+  .mp-marcadores {
+    width: auto; flex-direction: row; flex-wrap: wrap; align-items: center;
+    border-left: 0; border-top: 1px solid var(--linea); max-height: 38%; padding: 8px;
+  }
+  .mp-marcadores-nombre { flex-basis: 100%; font-size: 15px; }
+  .mp-marcadores > * { flex: 1 1 140px; }
+  .mp-fichas { flex-basis: 100%; }
+  .mp-ronda { flex-basis: 100%; order: 1; }
+  .mp-lateral button { padding: 10px 4px; font-size: 11px; }
+}
+/* Móvil tumbado: falta alto; todo se aprieta. */
+@media (max-height: 500px) {
+  .mp-barra { padding-block: 4px; }
+  .mp-escena { padding: 4px; }
+  .mp-mano { height: 64px; }
+  .mp-naipe { --asoma: 34px; }
+  .mp-naipe.activa { --asoma: 52px; }
+  .mp-marcadores button { min-height: 32px; }
+}
+
 /* Por defecto la caja de corte es el propio dibujo escalado; "Seis por hoja"
    las sobrescribe desde el JS (ver print/formatos.js). */
 .hoja-impresion {
@@ -998,7 +1227,7 @@ label {
 .hoja-impresion { display: none; }
 @media print {
   body { background: white !important; margin: 0; }
-  .app-visor, .portada, .detalle, .indice, .modal-fondo, .ampliacion { display: none !important; }
+  .app-visor, .portada, .detalle, .indice, .modal-fondo, .ampliacion, .mp { display: none !important; }
   .hoja-impresion { display: block !important; background: white; }
   /* La hoja ocupa EXACTAMENTE el ancho de la página, sea el que sea. En 100 %
      y no en 198 mm a propósito: los 198 salen de restar los 6 mm de @page, pero

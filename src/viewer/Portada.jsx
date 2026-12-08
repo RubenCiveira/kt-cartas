@@ -12,7 +12,7 @@ import { agruparPorTipo, esResumenes } from "../data/tipos-baraja.js";
 import CabeceraPrincipal from "./CabeceraPrincipal.jsx";
 
 export default function Portada({
-  barajas, grupo, onGrupo, onBaraja, onMazosImpresion, mazosImpresion = 0, onMisEquipos,
+  barajas, grupo, onGrupo, onBaraja, onMazosImpresion, mazosImpresion = 0, onMisEquipos, onPartidas,
   usuario, avatarUrl, onLogout,
 }) {
   const grupos = agruparPorTipo(barajas);
@@ -26,6 +26,7 @@ export default function Portada({
       <CabeceraPrincipal
         seccion="barajas"
         onOperadores={onMisEquipos}
+        onPartidas={onPartidas}
         onMazosImpresion={onMazosImpresion}
         mazosImpresion={mazosImpresion}
         usuario={usuario}

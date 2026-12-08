@@ -1,11 +1,13 @@
-// Cabecera del visor: qué baraja hay abierta (y el salto rápido a otra),
+// Cabecera del visor: la fila de secciones de siempre (la misma que en la
+// portada, con «Barajas» activa y de vuelta al índice) y, debajo, qué baraja
+// hay abierta (y el salto rápido a otra) junto a los filtros,
 // filtrar por tipo de carta y moverse por la baraja (índice y búsqueda). Qué se
 // imprime se decide en el diálogo de imprimir; aquí no hay controles de
 // selección. El filtro es solo visual.
 
 import { etiquetaTipo } from "../data/tipos.js";
 import Buscador from "./Buscador.jsx";
-import MenuUsuario from "./MenuUsuario.jsx";
+import { FilaPrincipal } from "./CabeceraPrincipal.jsx";
 import SelectorBarajas from "./SelectorBarajas.jsx";
 
 export default function BarraSuperior({
@@ -14,6 +16,10 @@ export default function BarraSuperior({
   iconoMazo,
   onMazo,
   onInicio,
+  onOperadores,
+  onPartidas,
+  onMazosImpresion,
+  mazosImpresion,
   tipos,
   filtro,
   onFiltro,
@@ -47,10 +53,22 @@ export default function BarraSuperior({
 }) {
   return (
     <header className="barra">
-      <div className="barra-fila">
-        <button className="btn btn-mini" onClick={onInicio} title="Volver al índice de barajas">
-          ⌂<span className="larga"> Inicio</span>
-        </button>
+      <FilaPrincipal
+        seccion="barajas"
+        onBarajas={onInicio}
+        onOperadores={onOperadores}
+        onPartidas={onPartidas}
+        onMazosImpresion={onMazosImpresion}
+        mazosImpresion={mazosImpresion}
+        usuario={usuario}
+        avatarUrl={avatarUrl}
+        onLogout={onLogout}
+      />
+
+      {/* Segundo nivel: dentro de «Barajas», qué baraja y qué cartas de ella.
+          Va con un estilo más apagado que las pestañas de sección para que se
+          lea como subordinado a ellas. */}
+      <div className="barra-fila barra-baraja">
         <SelectorBarajas
           barajas={barajas}
           mazoActivo={mazoActivo}
@@ -59,15 +77,9 @@ export default function BarraSuperior({
           onMazo={onMazo}
           onInicio={onInicio}
         />
-        <div style={{ marginLeft: "auto" }}>
-          <MenuUsuario usuario={usuario} avatarUrl={avatarUrl} onLogout={onLogout} />
-        </div>
-      </div>
-
-      <div className="barra-fila">
         {/* Multiselección: cada chip suma o resta su tipo; "Todas" es el estado
             en que no hay ninguno elegido, no un chip más que compita con ellos. */}
-        <div className="chips">
+        <div className="chips chips-filtro" role="group" aria-label="Filtrar por tipo de carta">
           <button
             className={"chip" + (!filtro.length ? " activa" : "")}
             onClick={() => onFiltro([])}
