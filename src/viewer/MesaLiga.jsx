@@ -9,12 +9,22 @@
 //   escribir mientras la partida está en curso. Se guarda sola, con un
 //   pequeño retraso para no escribir a cada toque.
 //
-// El rival puede pasar de punto de inflexión desde su móvil: la fila
-// compartida se vuelve a leer cada poco y, si va por delante, un aviso ofrece
-// preparar los operativos propios en vez de hacerlo a sus espaldas.
+// La mesa del rival se ve en vivo (solo lectura): su fila de estado la
+// pueden leer los dos jugadores (y los masters), y Realtime avisa de cada
+// cambio en ella y en la fila compartida (`suscribirPartida`). Si el rival
+// pasa de punto de inflexión, un aviso ofrece preparar los operativos propios
+// en vez de hacerlo a sus espaldas. Por si Realtime se cae, se relee cada
+// `CADA_CUANTO_LEER`.
+//
+// Si al abrir no se ven las dos filas de estado (filas de antes de los
+// permisos por fila, o una creación que falló), se pide a la Function que
+// las prepare (`prepararMesaLiga`) y se vuelve a leer.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { accionLiga, guardarEstadoJugador, listarEstadosPartida, listarJugadores, obtenerPartidaLiga } from "../appwrite.js";
+import {
+  accionLiga, guardarEstadoJugador, listarEstadosPartida, listarJugadores, obtenerPartidaLiga, prepararMesaLiga,
+  suscribirPartida,
+} from "../appwrite.js";
 import { leerEstado } from "../data/liga.js";
 import {
   crearPartida, estadoDeMesa, faccionDeLado, ladoEnLiga, mesaDeEstado, nuevaRonda, resolverPartida, rondaDeLiga,
@@ -23,12 +33,14 @@ import ModoPartida from "./ModoPartida.jsx";
 import { MontarPartida } from "./Partidas.jsx";
 
 const RETRASO_GUARDADO = 800;
-const CADA_CUANTO_LEER = 20000;
+const CADA_CUANTO_LEER = 60000;
+const otroLado = (lado) => (lado === "a" ? "b" : "a");
 
 export default function MesaLiga({ usuario, barajas, partidaId, onSalir, onLiga, cabecera }) {
   const [carga, setCarga] = useState({ estado: "cargando" });
   const [partida, setPartida] = useState(null); // fila compartida
   const [mesa, setMesa] = useState(null);
+  const [filaRival, setFilaRival] = useState(null);
   const [guardado, setGuardado] = useState({ estado: "guardado", texto: "Guardado" });
   const [ocupado, setOcupado] = useState(false);
   const pendiente = useRef(null); // { timer, mesa }
@@ -38,15 +50,22 @@ export default function MesaLiga({ usuario, barajas, partidaId, onSalir, onLiga,
   const cargar = useCallback(async () => {
     setCarga({ estado: "cargando" });
     try {
-      const [fila, estados, jugadores] = await Promise.all([
+      const [fila, leidas, jugadores] = await Promise.all([
         obtenerPartidaLiga(partidaId), listarEstadosPartida(partidaId), listarJugadores(),
       ]);
       const miLado = ladoEnLiga(fila, usuario.$id);
+      let estados = leidas;
+      if (miLado && fila.estado !== "pendiente" && estados.length < 2) {
+        await prepararMesaLiga(partidaId).catch(() => {});
+        estados = await listarEstadosPartida(partidaId);
+      }
       const nombreDe = (id) => jugadores.find((j) => j.$id === id)?.nombre || "Rival";
-      const nombre = `${nombreDe(fila.jugadorA)} vs ${nombreDe(fila.jugadorB)}`;
+      const nombres = { a: nombreDe(fila.jugadorA), b: nombreDe(fila.jugadorB) };
+      const nombre = `${nombres.a} vs ${nombres.b}`;
       const mia = estados.find((e) => e.lado === miLado);
       ladoRef.current = miLado;
-      setPartida({ ...fila, nombre });
+      setPartida({ ...fila, nombre, nombres });
+      setFilaRival(estados.find((e) => e.lado === otroLado(miLado)) || null);
       setMesa(miLado ? mesaDeEstado(leerEstado(mia), fila, miLado, nombre) : null);
       setCarga({ estado: "listo", tieneFila: Boolean(mia) });
     } catch (error) {
@@ -94,15 +113,37 @@ export default function MesaLiga({ usuario, barajas, partidaId, onSalir, onLiga,
     });
   }, [programar]);
 
-  // --- La fila compartida: turno del rival y fin de partida ---------------
+  // --- En vivo: la fila compartida y la mesa del rival -------------------
+
+  const conNombres = (fila) => (p) => ({ ...fila, nombre: p?.nombre, nombres: p?.nombres });
 
   useEffect(() => {
     if (carga.estado !== "listo") return undefined;
+    const dejar = suscribirPartida(partidaId, (tabla, fila) => {
+      if (tabla === "partidas") setPartida(conNombres(fila));
+      else if (fila.lado && fila.lado !== ladoRef.current) setFilaRival(fila);
+    });
     const id = setInterval(() => {
-      obtenerPartidaLiga(partidaId).then((fila) => setPartida((p) => ({ ...fila, nombre: p?.nombre }))).catch(() => {});
+      obtenerPartidaLiga(partidaId).then((fila) => setPartida(conNombres(fila))).catch(() => {});
+      listarEstadosPartida(partidaId)
+        .then((filas) => { const f = filas.find((e) => e.lado !== ladoRef.current); if (f) setFilaRival(f); })
+        .catch(() => {});
     }, CADA_CUANTO_LEER);
-    return () => clearInterval(id);
+    return () => { dejar(); clearInterval(id); };
   }, [carga.estado, partidaId]);
+
+  const rival = useMemo(() => {
+    if (!partida || !lado || !filaRival) return null;
+    const suLado = otroLado(lado);
+    const nombre = partida.nombres?.[suLado] || "Rival";
+    const suMesa = mesaDeEstado(leerEstado(filaRival), partida, suLado, nombre);
+    return {
+      nombre,
+      mesa: suMesa,
+      resuelta: suMesa ? resolverPartida(suMesa, barajas) : null,
+      actualizado: filaRival.actualizado || filaRival.$updatedAt,
+    };
+  }, [partida, lado, filaRival, barajas]);
 
   async function nuevoPuntoDeInflexion() {
     setOcupado(true);
@@ -110,7 +151,7 @@ export default function MesaLiga({ usuario, barajas, partidaId, onSalir, onLiga,
       const fresca = await obtenerPartidaLiga(partidaId);
       const { mesa: siguiente, turno } = rondaDeLiga(mesa, fresca.turno || 1);
       const fila = turno ? await accionLiga("turno", { partidaId, turno }) : fresca;
-      setPartida((p) => ({ ...fila, nombre: p.nombre }));
+      setPartida(conNombres(fila));
       cambiar(() => siguiente);
     } catch (error) {
       setGuardado({ estado: "error", texto: "Sin cambiar de punto", detalle: error.message });
@@ -198,6 +239,7 @@ export default function MesaLiga({ usuario, barajas, partidaId, onSalir, onLiga,
       onNuevaRonda={() => !ocupado && nuevoPuntoDeInflexion()}
       guardado={guardado}
       aviso={aviso}
+      rival={rival}
       onSalir={async () => { await vaciar(); onSalir(); }}
       fin={{
         etiqueta: "Cerrar partida",
@@ -228,7 +270,7 @@ function CerrarPartida({ partida, lado, misPv, onCancelar, onCerrar }) {
   const rival = lado === "a" ? "b" : "a";
   const [puntos, setPuntos] = useState({ [lado]: String(misPv ?? 0), [rival]: "" });
   const [estado, setEstado] = useState({ ocupado: false, error: "" });
-  const [nombreA, nombreB] = partida.nombre.split(" vs ");
+  const { a: nombreA, b: nombreB } = partida.nombres || {};
 
   useEffect(() => {
     let vivo = true;

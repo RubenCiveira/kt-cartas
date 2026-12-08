@@ -1,4 +1,4 @@
-import { Account, Avatars, Client, Functions, ID, OAuthProvider, Permission, Query, Role, Storage, TablesDB } from "appwrite";
+import { Account, Avatars, Channel, Client, Functions, ID, OAuthProvider, Permission, Query, Realtime, Role, Storage, TablesDB } from "appwrite";
 import { datosDeBanda } from "./data/bandas.js";
 import { serializarEstado } from "./data/liga.js";
 
@@ -499,6 +499,42 @@ export async function accionLiga(accion, datos = {}) {
   }
   return body.fila;
 }
+
+let realtime = null;
+
+/**
+ * Escucha en vivo una partida de liga: su fila compartida (turno, estado) y
+ * las dos filas de `partida_estados`. Appwrite solo manda los eventos de las
+ * filas que el usuario puede leer: la de su rival la ve porque juega la
+ * partida. `onFila(tabla, fila)` recibe la fila ya actualizada, con `tabla`
+ * "partidas" o "estados". Devuelve una función para dejar de escuchar.
+ */
+export function suscribirPartida(partidaId, onFila) {
+  realtime ||= new Realtime(client);
+  const tabla = (id) => Channel.tablesdb(APPWRITE_DATABASE_ID).table(id);
+  const canales = [
+    tabla(TABLAS_LIGA.partidas).row(partidaId),
+    tabla(TABLAS_LIGA.estados).row(`${partidaId}_a`),
+    tabla(TABLAS_LIGA.estados).row(`${partidaId}_b`),
+  ];
+  let suscripcion = null;
+  let cancelada = false;
+  realtime
+    .subscribe(canales, (evento) => {
+      const fila = evento.payload;
+      if (!fila?.$id) return;
+      onFila(fila.$id === partidaId ? "partidas" : "estados", fila);
+    })
+    .then((s) => (cancelada ? s.unsubscribe() : (suscripcion = s)))
+    .catch(() => { /* sin Realtime, la mesa sigue releyendo cada poco */ });
+  return () => {
+    cancelada = true;
+    suscripcion?.unsubscribe().catch(() => {});
+  };
+}
+
+/** Crea las filas de estado que falten y les pone sus permisos (acción `mesa`). */
+export const prepararMesaLiga = (partidaId) => accionLiga("mesa", { partidaId });
 
 /** Las filas de estado de una partida empezada (una por jugador; `lado` "a" o "b"). */
 export const listarEstadosPartida = (partidaId) =>

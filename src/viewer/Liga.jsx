@@ -337,7 +337,8 @@ function DialogoPartida({ partida, ctx, onCerrar }) {
           })}
         </div>
 
-        {(partida.estado === "en_curso" || partida.estado === "cerrada") && <EstadosOperativos partida={partida} nombreDe={nombreDe} />}
+        {/* Las filas de estado solo las leen los dos jugadores y los masters. */}
+        {(miLado || master) && (partida.estado === "en_curso" || partida.estado === "cerrada") && <EstadosOperativos partida={partida} nombreDe={nombreDe} />}
         {miLado && partida.estado === "en_curso" && (
           <p>
             {/* La mesa de juego vive en «Partidas»; guarda en tu fila de `partida_estados`. */}

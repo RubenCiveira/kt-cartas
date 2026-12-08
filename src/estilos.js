@@ -1086,6 +1086,24 @@ label {
 .mp-guardado { font-size: 11px; color: var(--tenue); white-space: nowrap; }
 .mp-guardado.error { color: var(--error); }
 .mp-guardado.guardando { color: var(--acento); }
+.mp-rival-resumen {
+  background: none; border: 1px solid var(--linea); border-radius: 999px; padding: 4px 10px;
+  color: var(--texto); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.mp-rival-resumen:hover, .mp-rival-resumen.nuevo { border-color: #C7431F; }
+.mp-lateral button.mp-pestana-rival { background: #3A1E1A; border-color: #C7431F; color: #F3C9BC; }
+.mp-lateral button.mp-pestana-rival.nuevo { box-shadow: 0 0 0 2px #C7431F; }
+.mp-cajon-rival { border-left-color: #C7431F !important; }
+.mp-rival-cifras { margin: 0; font-size: 12px; }
+.mp-rival-op { display: grid; gap: 3px; }
+.mp-cajon-lista button.activado { opacity: 0.6; }
+.mp-cajon-lista button.incapacitado strong { text-decoration: line-through; color: var(--error); }
+.mp-rival-subtitulo {
+  margin: 10px 0 0; color: var(--tenue); font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.mp-rival-detalle { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.mp-cajon-carta { display: grid; gap: 8px; align-content: start; }
 .mp-aviso-ronda { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 12px 0; }
 .mp-progreso { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--linea); }
 .mp-progreso span { display: block; height: 100%; background: var(--acento); transition: width 0.2s ease; }

@@ -605,6 +605,17 @@ sobre la misma mesa de juego (`ModoPartida`):
   aviso ofrece preparar tus operativos. «Cerrar partida» manda el resultado,
   con los PV de cada lado sacados de las dos filas de estado y corregibles.
   Desde el diálogo de una partida de la liga, «Abrir mi mesa» lleva aquí.
+
+  **La mesa del rival** se ve en vivo y en solo lectura: su resumen en la
+  barra (activados y PV) y la pestaña «Rival» del lateral derecho, que abre
+  `CajonRival` con sus operativos, heridas y marcadores, y sus cartas en
+  juego. Funciona porque las filas de `partida_estados` las leen los dos
+  jugadores y los masters (permisos por fila que pone la Function; la tabla
+  no da lectura a nadie más). `suscribirPartida()` (`appwrite.js`) escucha
+  por Realtime la fila compartida y las dos de estado; además se relee cada
+  `CADA_CUANTO_LEER` por si Realtime se cae. Si al abrir no se ven las dos
+  filas, `prepararMesaLiga()` pide a la Function la acción `mesa`, que las
+  crea o les arregla los permisos, y se vuelve a leer.
 - **Libres**: sin rival registrado, solo en este navegador (`localStorage`,
   `kt-partidas-v1`, `usePartidas()`). «Terminar» la borra.
 

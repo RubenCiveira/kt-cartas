@@ -66,8 +66,10 @@ export function CartaEscalada({ carta, ajuste = "contener", maximo = 2.2 }) {
  * turno lo lleva el servidor), `guardado` (cómo va la escritura de su fila),
  * `aviso` (p. ej. el rival ya ha pasado de punto de inflexión) y `fin`, el
  * diálogo de cierre con su etiqueta: `{ etiqueta, render: (cancelar) => … }`.
+ * Con `rival` ({ nombre, mesa, resuelta, actualizado }) sale su resumen en la
+ * barra y una pestaña «Rival» que abre su mesa en solo lectura.
  */
-export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onTerminar, onNuevaRonda, guardado, aviso, fin }) {
+export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onTerminar, onNuevaRonda, guardado, aviso, fin, rival }) {
   const { baraja, operadores, apoyo, auxiliares, faltan } = resuelta;
   const fichas = useMemo(() => fichasDeFaccion(baraja?.fichas), [baraja]);
 
@@ -82,6 +84,13 @@ export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onT
   const [claveActual, setClaveActual] = useState(naipes[0]?.clave || "");
   const [cara, setCara] = useState(0);
   const [cajon, setCajon] = useState(null); // { clave, cartaId, filtro }
+  // La mesa del rival es otro cajón: abrir uno cierra el otro.
+  const [verRival, setVerRival] = useState(false);
+  const [vistoRival, setVistoRival] = useState(rival?.actualizado || "");
+  const rivalNuevo = Boolean(rival?.actualizado && rival.actualizado !== vistoRival && !verRival);
+  const abrirRival = () => { setCajon(null); setVerRival((v) => !v); setVistoRival(rival?.actualizado || ""); };
+  const abrirCajon = (clave) => { setVerRival(false); setCajon(cajon?.clave === clave ? null : { clave, cartaId: null, filtro: "" }); };
+  useEffect(() => { if (verRival) setVistoRival(rival?.actualizado || ""); }, [verRival, rival?.actualizado]);
   const [confirmandoFin, setConfirmandoFin] = useState(false);
   const [completa, setCompleta] = useState(Boolean(document.fullscreenElement));
   const [anchoMano, setAnchoMano] = useState(0);
@@ -127,7 +136,7 @@ export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onT
   useEffect(() => {
     const tecla = (e) => {
       if (confirmandoFin || e.target instanceof HTMLInputElement) return;
-      if (e.key === "Escape") setCajon(null);
+      if (e.key === "Escape") { setCajon(null); setVerRival(false); }
       else if (e.key === "ArrowRight") elegir(indiceActual + 1);
       else if (e.key === "ArrowLeft") elegir(indiceActual - 1);
     };
@@ -174,6 +183,16 @@ export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onT
         </div>
         <Contador etiqueta="PM" titulo="Puntos de mando" valor={partida.pm} onCambio={(d) => cambiarContador("pm", d)} />
         <Contador etiqueta="PV" titulo="Puntos de victoria" valor={partida.pv} onCambio={(d) => cambiarContador("pv", d)} />
+        {rival && (
+          <button className={"mp-rival-resumen" + (rivalNuevo ? " nuevo" : "")} onClick={abrirRival} title="Ver la mesa del rival">
+            {rival.nombre}
+            {rival.mesa ? (
+              <span className="tenue">
+                {" "}· {contarActivados(rival.mesa)}/{rival.mesa.operadores.length} activados · PV {rival.mesa.pv}
+              </span>
+            ) : <span className="tenue"> · montando su mesa</span>}
+          </button>
+        )}
         <div className="mp-acciones">
           {guardado && <span className={"mp-guardado " + guardado.estado} role="status" title={guardado.detalle || ""}>{guardado.texto}</span>}
           {document.fullscreenEnabled && (
@@ -199,7 +218,7 @@ export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onT
       )}
 
       <div className="mp-cuerpo">
-        <Pestanas barajas={izquierda} lado="izq" abierta={cajon?.clave} onAbrir={(clave) => setCajon(cajon?.clave === clave ? null : { clave, cartaId: null, filtro: "" })} />
+        <Pestanas barajas={izquierda} lado="izq" abierta={cajon?.clave} onAbrir={abrirCajon} />
 
         <div className="mp-centro">
           <div className="mp-escena">
@@ -228,7 +247,17 @@ export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onT
           )}
         </div>
 
-        <Pestanas barajas={derecha} lado="der" abierta={cajon?.clave} onAbrir={(clave) => setCajon(cajon?.clave === clave ? null : { clave, cartaId: null, filtro: "" })} />
+        <Pestanas
+          barajas={derecha}
+          lado="der"
+          abierta={cajon?.clave}
+          onAbrir={abrirCajon}
+          antes={rival && (
+            <button role="tab" aria-selected={verRival} className={"mp-pestana-rival" + (verRival ? " activa" : "") + (rivalNuevo ? " nuevo" : "")} onClick={abrirRival}>
+              <span>Rival{rivalNuevo ? " ●" : ""}</span>
+            </button>
+          )}
+        />
       </div>
 
       <nav ref={manoRef} className={"mp-mano" + (enAbanico ? "" : " desplazable")} aria-label="En juego">
@@ -281,6 +310,8 @@ export default function ModoPartida({ partida, resuelta, onCambiar, onSalir, onT
           onCerrar={() => setCajon(null)}
         />
       )}
+
+      {verRival && rival && <CajonRival rival={rival} onCerrar={() => setVerRival(false)} />}
 
       {confirmandoFin && fin && (
         <div className="modal-fondo mp-modal" onClick={() => setConfirmandoFin(false)}>
@@ -404,10 +435,11 @@ function FichaBoton({ ficha, puesta, onClick }) {
   );
 }
 
-function Pestanas({ barajas, lado, abierta, onAbrir }) {
-  if (!barajas.length) return null;
+function Pestanas({ barajas, lado, abierta, onAbrir, antes = null }) {
+  if (!barajas.length && !antes) return null;
   return (
     <div className={"mp-lateral " + lado} role="tablist" aria-label="Barajas auxiliares">
+      {antes}
       {barajas.map((b) => (
         <button key={b.clave} role="tab" aria-selected={abierta === b.clave} className={abierta === b.clave ? "activa" : ""} onClick={() => onAbrir(b.clave)}>
           <span>{b.nombre}</span>
@@ -458,6 +490,104 @@ function Cajon({ baraja, lado, estado, onEstado, onCerrar }) {
               ))}
               {!cartas.length && <li className="tenue">Nada coincide.</li>}
             </ul>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const contarActivados = (mesa) => mesa.operadores.filter((op) => estadoDe(mesa, op.id).activacion === "activado").length;
+
+/** Los marcadores de un operativo en palabras, para la mesa del rival (solo lectura). */
+function marcadoresEnTexto(estado, fichas) {
+  const lineas = [];
+  for (const m of MARCADORES) {
+    const v = estado[m.id];
+    if (m.tipo === "exclusivo") lineas.push(`${m.label}: ${m.opciones.find((o) => o.id === v)?.label || "—"}`);
+    else if (m.tipo === "heridas") lineas.push(`Heridas: ${estado.restantes}${estado.maximo ? "/" + estado.maximo : ""}`);
+    else if ((m.tipo === "alternar" || m.tipo === "derivado") && v) lineas.push(m.label);
+    else if (m.tipo === "contador" && v) lineas.push(`${m.label}: ${v > 0 ? "+" : ""}${v}`);
+  }
+  if (fichas.length) lineas.push(`Fichas: ${fichas.join(", ")}`);
+  return lineas;
+}
+
+/**
+ * La mesa del rival, en vivo y de solo lectura: sus operativos con heridas y
+ * marcadores, y sus cartas en juego. Pulsar uno enseña su carta y el detalle.
+ */
+function CajonRival({ rival, onCerrar }) {
+  const [sel, setSel] = useState(null); // { tipo: "op" | "carta", id }
+  const { mesa, resuelta } = rival;
+  const op = sel?.tipo === "op" ? resuelta?.operadores.find((o) => o.id === sel.id) : null;
+  const carta = sel?.tipo === "carta" ? resuelta?.apoyo.find((c) => c.id === sel.id) : null;
+  const estadoOp = (o) => conDerivados(estadoDe(mesa, o.id), heridasMaximas(o.ficha));
+  const titulo = op ? op.nombre : carta ? carta.titulo : `Rival · ${rival.nombre}`;
+
+  return (
+    <div className="mp-cajon-fondo" onClick={onCerrar}>
+      <section className="mp-cajon der mp-cajon-rival" aria-label={"Mesa de " + rival.nombre} onClick={(e) => e.stopPropagation()}>
+        <header className="mp-cajon-cabecera">
+          {sel && <button className="btn btn-mini" onClick={() => setSel(null)}>← Mesa</button>}
+          <h2>{titulo}</h2>
+          <button className="btn btn-mini" onClick={onCerrar} aria-label="Cerrar">✕</button>
+        </header>
+
+        {!mesa || !resuelta ? (
+          <p className="parrafo">{rival.nombre} todavía no ha montado su mesa.</p>
+        ) : op ? (
+          <div className="mp-cajon-carta">
+            {op.datos.map((c) => <CartaEscalada key={c.id} carta={c} ajuste="ancho" />)}
+            <ul className="mp-rival-detalle">
+              {marcadoresEnTexto(estadoOp(op), estadoOp(op).fichas).map((l) => <li key={l}>{l}</li>)}
+            </ul>
+          </div>
+        ) : carta ? (
+          <div className="mp-cajon-carta"><CartaEscalada carta={carta} ajuste="ancho" /></div>
+        ) : (
+          <>
+            <p className="tenue mp-rival-cifras">
+              Punto de inflexión {mesa.ronda} · {contarActivados(mesa)}/{mesa.operadores.length} activados · PM {mesa.pm} · PV {mesa.pv}
+              {rival.actualizado && <> · {new Date(rival.actualizado).toLocaleTimeString()}</>}
+            </p>
+            <ul className="mp-cajon-lista">
+              {resuelta.operadores.map((o) => {
+                const e = estadoOp(o);
+                return (
+                  <li key={o.id}>
+                    <button
+                      className={(e.activacion === "activado" ? "activado" : "") + (e.incapacitado ? " incapacitado" : "")}
+                      disabled={!o.ficha}
+                      onClick={() => setSel({ tipo: "op", id: o.id })}
+                    >
+                      <span className="mp-rival-op">
+                        <strong>{o.nombre}</strong>
+                        <span className="mp-naipe-marcas">
+                          {marcasCortas(e).map((m) => <i key={m.id} style={{ background: m.color }}>{m.texto}</i>)}
+                        </span>
+                      </span>
+                      <span className="tenue">{e.maximo ? `${e.restantes}/${e.maximo}` : ""}{e.activacion === "activado" ? " · activado" : ""}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {resuelta.apoyo.length > 0 && (
+              <>
+                <h3 className="mp-rival-subtitulo">Cartas en juego</h3>
+                <ul className="mp-cajon-lista">
+                  {resuelta.apoyo.map((c) => (
+                    <li key={c.id}>
+                      <button onClick={() => setSel({ tipo: "carta", id: c.id })}>
+                        <strong>{c.titulo}</strong>
+                        <span className="tenue">{etiquetaTipo(c.tipo)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </>
         )}
       </section>
