@@ -29,8 +29,12 @@ export default function BarraSuperior({
   onFichas,
   hayMiniaturas,
   onMiniaturas,
+  // Bandas: «Crear banda» abre el diálogo vacío y cada banda guardada de esta
+  // baraja, el mismo diálogo con su selección.
   hayCenitales,
-  onCenitales,
+  onCrearBanda,
+  bandas = [],
+  onBanda,
   // Solo cuando la baraja trae historial de erratas; `pendientes` es cuántas
   // cartas quedan por reimprimir según el registro de impresiones, y va en el
   // botón porque es el dato que hace mirar (o no) el diálogo.
@@ -104,13 +108,25 @@ export default function BarraSuperior({
           </button>
         )}
         {hayCenitales && (
-          <button
-            className="btn btn-mini"
-            onClick={onCenitales}
-            title="Imprimir fichas redondas de los agentes y su hoja de control de escuadra"
-          >
-            ◉<span className="larga"> Fichas cenitales</span>
-          </button>
+          <div className="bandas-baraja" role="group" aria-label="Bandas de esta baraja">
+            <button
+              className="btn btn-mini"
+              onClick={onCrearBanda}
+              title="Elegir agentes y nombres de esta baraja y guardarlos como banda (y, si quieres, imprimir sus fichas cenitales)"
+            >
+              ＋<span className="larga"> Crear banda</span>
+            </button>
+            {bandas.map((b) => (
+              <button
+                key={b.id}
+                className="btn btn-mini"
+                onClick={() => onBanda(b)}
+                title={`${b.nombre}: ${b.operadores.map((op) => op.nombre).join(", ")}`}
+              >
+                ◉ {b.nombre}
+              </button>
+            ))}
+          </div>
         )}
         {hayVersiones && (
           <button

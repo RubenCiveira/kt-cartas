@@ -49,7 +49,7 @@ export default function MisEquipos({ usuario, barajas, onInicio, onMazosImpresio
             </>
           )}
           {resultado.estado === "listo" && !resultado.bandas.length && (
-            <p className="parrafo">Todavía no tienes bandas guardadas. Selecciona operativos en «Fichas cenitales» y pulsa «Guardar como banda».</p>
+            <p className="parrafo">Todavía no tienes bandas guardadas. Abre una baraja de equipo, pulsa «Crear banda» y guárdala.</p>
           )}
           {agruparBandas(resultado.bandas, barajas).map((grupo) => (
             <section className="portada-grupo" key={grupo.faccion}>
@@ -77,6 +77,7 @@ export default function MisEquipos({ usuario, barajas, onInicio, onMazosImpresio
             const banda = normalizarBanda(await actualizarBanda(bandaAbierta.id, { ...datos, faccion: bandaAbierta.faccion }));
             setResultado((previo) => ({ ...previo, bandas: previo.bandas.map((b) => b.id === banda.id ? banda : b) }));
             setBandaAbierta(banda);
+            return banda;
           }}
           onImprimir={(seleccion) => {
             flushSync(() => setPlancha(seleccion));

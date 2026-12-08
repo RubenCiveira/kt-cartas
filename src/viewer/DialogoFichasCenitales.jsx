@@ -1,6 +1,7 @@
-// Diálogo de «Fichas cenitales»: aparte del de imprimir cartas, como el de
-// miniaturas, porque no imprime la baraja sino una plancha de recortables
-// (ver print/HojasCenitales.jsx).
+// Diálogo de banda: lo abre «Crear banda» de la barra (sin `banda`) o una de
+// las bandas guardadas de la baraja (con ella). Lo principal es elegir agentes
+// y nombres y guardarlos como banda; imprimir sus fichas cenitales —una plancha
+// de recortables, ver print/HojasCenitales.jsx— queda en un desplegable al pie.
 //
 // Enseña todos los operativos de la baraja y deja decidir cuántos de cada uno
 // entran y con qué nombre. No hay tope: `cantidadMaximo` (lo que admite la
@@ -141,11 +142,14 @@ export default function DialogoFichasCenitales({ cartas, tokens, banda, onCerrar
     }
   }
 
+  const miembros = fichas.map(({ id, cartaId, titulo, nombre }) => ({ id, cartaId, titulo, nombre }));
+  const puedeGuardar = !!onGuardarBanda && fichas.length > 0 && !guardando && !seleccionInicial.faltantes.length;
+
   async function guardarCambios() {
     setGuardando(true);
     setErrorGuardado("");
     try {
-      await onGuardarBanda({ nombre: banda.nombre, familia, operadores: fichas.map(({ id, cartaId, titulo, nombre }) => ({ id, cartaId, titulo, nombre })) });
+      await onGuardarBanda({ nombre: banda.nombre, familia, operadores: miembros });
       setBandaGuardada(banda.nombre);
     } catch (e) {
       setErrorGuardado(e.message || "No se pudieron guardar los cambios.");
@@ -159,25 +163,18 @@ export default function DialogoFichasCenitales({ cartas, tokens, banda, onCerrar
     <div className="modal-fondo" onClick={onCerrar}>
       <div className="modal ancho" onClick={(e) => e.stopPropagation()}>
         <div className="modal-cabecera">
-          <h2>{banda ? banda.nombre : "Fichas cenitales"}</h2>
+          <h2>{banda ? banda.nombre : "Nueva banda"}</h2>
           <button className="btn btn-mini" onClick={onCerrar}>Cerrar</button>
         </div>
 
         <p className="parrafo">
-          Un disco por agente, del tamaño de su peana, con la foto de su ficha y su nombre, para
-          jugar sobre la escenografía de papel. Detrás pueden salir los tokens de escuadra a la
-          misma escala y una hoja de control de escuadra con los mismos nombres.
+          {banda
+            ? "Cambia cuántos agentes de cada operativo lleva la banda y cómo se llaman, y guarda los cambios."
+            : "Elige cuántos agentes de cada operativo lleva la banda y cómo se llaman, y guárdala para volver a ella desde esta baraja o desde «Mis operadores»."}{" "}
+          Sus fichas cenitales y la hoja de control se imprimen desde las opciones del pie.
         </p>
-        <div className="modal-opciones">
-          <div>
-            <label>Escala</label>
-            <select value={tamano} onChange={(e) => setTamano(e.target.value)}>
-              {Object.entries(TAMANOS_CENITALES).map(([id, t]) => (
-                <option key={id} value={id}>{t.etiqueta}</option>
-              ))}
-            </select>
-          </div>
-          {familias.length > 0 && (
+        {familias.length > 0 && (
+          <div className="modal-opciones">
             <div>
               <label>Familia de fotos</label>
               <select value={familia} onChange={(e) => setFamilia(e.target.value)}>
@@ -185,42 +182,8 @@ export default function DialogoFichasCenitales({ cartas, tokens, banda, onCerrar
                 <option value="">Sin familia (foto de la ficha)</option>
               </select>
             </div>
-          )}
-          <div>
-            <label>Hoja de control</label>
-            <select value={estiloControl} onChange={(e) => setEstiloControl(e.target.value)} disabled={!partes.control}>
-              {Object.entries(ESTILOS_CONTROL).map(([id, etiqueta]) => (
-                <option key={id} value={id}>{etiqueta}</option>
-              ))}
-            </select>
           </div>
-        </div>
-
-        <label className="check-linea" style={{ marginTop: 12 }}>
-          <input
-            type="checkbox"
-            checked={partes.control}
-            disabled={soloControl}
-            onChange={(e) => setIncluirControl(e.target.checked)}
-          />
-          Imprimir la hoja de control de escuadra
-        </label>
-        {hayTokens && (
-          <label className="check-linea">
-            <input
-              type="checkbox"
-              checked={partes.tokens}
-              disabled={soloControl}
-              onChange={(e) => setIncluirTokens(e.target.checked)}
-            />
-            Imprimir los tokens de escuadra ({piezasTokens} piezas,{" "}
-            {TAMANOS_CENITALES[tamano].factor === 1 ? "al 100 %" : "a escala de 15 mm"})
-          </label>
         )}
-        <label className="check-linea">
-          <input type="checkbox" checked={soloControl} onChange={(e) => setSoloControl(e.target.checked)} />
-          Imprimir solo la hoja de control (sin discos ni tokens)
-        </label>
 
         <div className="modal-cabecera" style={{ margin: "16px 0 8px" }}>
           <label style={{ margin: 0 }}>Agentes</label>
@@ -277,31 +240,91 @@ export default function DialogoFichasCenitales({ cartas, tokens, banda, onCerrar
         {bandaGuardada && <p className="parrafo" role="status">Banda «{bandaGuardada}» guardada.</p>}
         <div className="modal-pie">
           <div className="resumen">
-            {[
-              partes.agentes && <span key="a"><b className="acento">{fichas.length}</b> ficha(s)</span>,
-              partes.tokens && <span key="t">{piezasTokens} token(s)</span>,
-              partes.control && <span key="c">hoja de control</span>,
-            ]
-              .filter(Boolean)
-              .flatMap((p, i) => (i ? [" + ", p] : [p]))}
+            <b className="acento">{fichas.length}</b> agente(s) en la banda
           </div>
           {onGuardarBanda && (
             <button
-              className="btn"
-              disabled={!fichas.length || guardando || seleccionInicial.faltantes.length > 0}
-              onClick={banda ? guardarCambios : () => setBandaAGuardar({ operadores: fichas.map(({ id, cartaId, titulo, nombre }) => ({ id, cartaId, titulo, nombre })), familia })}
+              className="btn btn-primario"
+              disabled={!puedeGuardar}
+              onClick={banda ? guardarCambios : () => setBandaAGuardar({ operadores: miembros, familia })}
             >
               {guardando ? "Guardando…" : banda ? "Guardar cambios" : "Guardar como banda"}
             </button>
           )}
-          <button
-            className="btn btn-primario"
-            onClick={() => onImprimir({ tamano, fichas, estiloControl, ...partes })}
-            disabled={!fichas.length}
-          >
-            {soloControl ? "Imprimir hoja de control" : "Imprimir fichas"}
-          </button>
         </div>
+
+        {/* Imprimir es secundario: plegado, con sus propias opciones y su botón. */}
+        <details className="cenital-imprimir">
+          <summary>Imprimir fichas cenitales y hoja de control</summary>
+          <p className="parrafo">
+            Un disco por agente, del tamaño de su peana, con la foto de su ficha y su nombre, para
+            jugar sobre la escenografía de papel. Detrás pueden salir los tokens de escuadra a la
+            misma escala y una hoja de control de escuadra con los mismos nombres.
+          </p>
+          <div className="modal-opciones">
+            <div>
+              <label>Escala</label>
+              <select value={tamano} onChange={(e) => setTamano(e.target.value)}>
+                {Object.entries(TAMANOS_CENITALES).map(([id, t]) => (
+                  <option key={id} value={id}>{t.etiqueta}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label>Hoja de control</label>
+              <select value={estiloControl} onChange={(e) => setEstiloControl(e.target.value)} disabled={!partes.control}>
+                {Object.entries(ESTILOS_CONTROL).map(([id, etiqueta]) => (
+                  <option key={id} value={id}>{etiqueta}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <label className="check-linea" style={{ marginTop: 12 }}>
+            <input
+              type="checkbox"
+              checked={partes.control}
+              disabled={soloControl}
+              onChange={(e) => setIncluirControl(e.target.checked)}
+            />
+            Imprimir la hoja de control de escuadra
+          </label>
+          {hayTokens && (
+            <label className="check-linea">
+              <input
+                type="checkbox"
+                checked={partes.tokens}
+                disabled={soloControl}
+                onChange={(e) => setIncluirTokens(e.target.checked)}
+              />
+              Imprimir los tokens de escuadra ({piezasTokens} piezas,{" "}
+              {TAMANOS_CENITALES[tamano].factor === 1 ? "al 100 %" : "a escala de 15 mm"})
+            </label>
+          )}
+          <label className="check-linea">
+            <input type="checkbox" checked={soloControl} onChange={(e) => setSoloControl(e.target.checked)} />
+            Imprimir solo la hoja de control (sin discos ni tokens)
+          </label>
+
+          <div className="modal-pie">
+            <div className="resumen">
+              {[
+                partes.agentes && <span key="a"><b className="acento">{fichas.length}</b> ficha(s)</span>,
+                partes.tokens && <span key="t">{piezasTokens} token(s)</span>,
+                partes.control && <span key="c">hoja de control</span>,
+              ]
+                .filter(Boolean)
+                .flatMap((p, i) => (i ? [" + ", p] : [p]))}
+            </div>
+            <button
+              className="btn"
+              onClick={() => onImprimir({ tamano, fichas, estiloControl, ...partes })}
+              disabled={!fichas.length}
+            >
+              {soloControl ? "Imprimir hoja de control" : "Imprimir fichas"}
+            </button>
+          </div>
+        </details>
       </div>
     </div>
     {bandaAGuardar && (
@@ -309,7 +332,10 @@ export default function DialogoFichasCenitales({ cartas, tokens, banda, onCerrar
         cuantos={bandaAGuardar.operadores.length}
         onCerrar={() => setBandaAGuardar(null)}
         onGuardar={async (nombre) => {
-          await onGuardarBanda({ nombre, ...bandaAGuardar });
+          const creada = await onGuardarBanda({ nombre, ...bandaAGuardar });
+          // crearBanda da a cada miembro un ID nuevo: se adoptan para que un
+          // «Guardar cambios» posterior conserve la identidad de cada copia.
+          if (creada) setIds(seleccionDeBanda(creada, operativosBase).ids);
           setBandaGuardada(nombre);
           setBandaAGuardar(null);
         }}

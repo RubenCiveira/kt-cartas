@@ -268,12 +268,13 @@ resolver.
 ## Fichas cenitales
 
 Discos de peana con la foto de cada agente, para jugar sobre la escenografía 2D
-de papel, y una **hoja de control de escuadra** con los mismos agentes. Como las
-miniaturas, es un **botón aparte** («Fichas cenitales», `hayCenitales`: sale si
-la baraja tiene alguna `datacard`) con su propio diálogo,
-`viewer/DialogoFichasCenitales.jsx`, y no una casilla del de imprimir: aquí se
-decide por agente cuántos y cómo se llaman, que es una decisión de la partida y
-no de la baraja.
+de papel, y una **hoja de control de escuadra** con los mismos agentes. Se
+imprimen desde el **diálogo de banda** (`viewer/DialogoFichasCenitales.jsx`), no
+desde el de imprimir: ahí se decide por agente cuántos y cómo se llaman, que es
+una decisión de la banda y no de la baraja. El diálogo lo abren «Crear banda» y
+los botones de las bandas guardadas (ver «Bandas privadas»); las opciones de
+impresión van **plegadas al pie** (`<details class="cenital-imprimir">`), porque
+lo principal del diálogo es guardar la banda.
 
 El diálogo enseña un operativo por título —la ficha de continuación repite
 título— con un contador **sin tope** (30 por operativo, contra dedazos):
@@ -388,11 +389,22 @@ se cortan si no caben: son pruebas de formato, no sustitutos de la ficha.
 
 ## Bandas privadas
 
-«Guardar como banda» en `viewer/DialogoFichasCenitales.jsx` abre
+En la fila de acciones del visor (`BarraSuperior`, solo si la baraja tiene
+alguna `datacard`) van **«Crear banda»** y un botón por cada banda del usuario
+sobre esa baraja. `App.jsx` las pide con `listarBandas()` al abrir la baraja
+—no una vez por sesión, para recoger lo cambiado en «Mis operadores»— y filtra
+por `faccion === mazoActivo` en cliente; un error deja la lista vacía sin
+estorbar al visor. «Crear banda» abre `viewer/DialogoFichasCenitales.jsx` vacío;
+una banda, el mismo diálogo con su selección.
+
+«Guardar como banda» (botón principal del diálogo) abre
 `DialogoGuardarBanda.jsx` para pedir el nombre. Guarda la selección exacta,
 incluidos los nombres sugeridos resueltos, sin imprimir ni cerrar la selección.
 Un error conserva el diálogo abierto para reintentar; el éxito se confirma
-después de recibir la fila de Appwrite.
+después de recibir la fila de Appwrite. Tras crearla, el diálogo **sigue con la
+banda creada** (`onGuardarBanda` devuelve la banda normalizada): adopta los IDs
+de miembro que puso `crearBanda()` y el botón pasa a «Guardar cambios», así que
+volver a guardar actualiza en vez de duplicar. La barra la añade al momento.
 
 `crearBanda()` (`src/appwrite.js`) obtiene el propietario de `account.get()`.
 La tabla `kt_cartas.bandas` tiene `rowSecurity: true`, solo permite crear a

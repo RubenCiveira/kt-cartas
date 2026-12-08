@@ -16,7 +16,7 @@ import { cartasParaImprimir, refDe, useMazosImpresion } from "./data/mazos-impre
 import { pendientesDeImprimir, useImpresiones } from "./data/impresiones.js";
 import { tieneHistorial } from "./data/versiones.js";
 import { esResumenes } from "./data/tipos-baraja.js";
-import { crearBanda, completeVerification, getSessionUser, login, loginWithGoogle, logout, register, requestAccessReview, sendVerification, userAvatarUrl } from "./appwrite.js";
+import { actualizarBanda, crearBanda, completeVerification, getSessionUser, listarBandas, login, loginWithGoogle, logout, register, requestAccessReview, sendVerification, userAvatarUrl } from "./appwrite.js";
 import { getFormato, STORAGE_KEY_FORMATO } from "./print/formatos.js";
 import {
   desvioDe,
@@ -34,6 +34,7 @@ import DialogoImpresion from "./print/DialogoImpresion.jsx";
 import DialogoImpresionResumen from "./print/DialogoImpresionResumen.jsx";
 import DialogoImprimirMiniaturas from "./viewer/DialogoImprimirMiniaturas.jsx";
 import DialogoFichasCenitales from "./viewer/DialogoFichasCenitales.jsx";
+import { normalizarBanda } from "./data/bandas.js";
 import VisorResumenes from "./viewer/VisorResumenes.jsx";
 import HojaAmpliada from "./viewer/HojaAmpliada.jsx";
 import FichasAmpliadas from "./viewer/FichasAmpliadas.jsx";
@@ -118,6 +119,10 @@ export default function VisorCartasKT() {
   // plancha (ver viewer/DialogoFichasCenitales.jsx).
   const [verCenitales, setVerCenitales] = useState(false);
   const [planchaCenitales, setPlanchaCenitales] = useState(null);
+  // Bandas del usuario sobre la baraja abierta (botones de la barra) y la que
+  // está abierta en el diálogo; null en el diálogo es «Crear banda».
+  const [bandasMazo, setBandasMazo] = useState([]);
+  const [bandaCenital, setBandaCenital] = useState(null);
   // Mazos de impresión: `mazoImpresion` es la pantalla ("1" = la lista, o el id
   // de uno abierto) y `aMazo` las referencias que espera el popup de añadir.
   const [mazoImpresion, setMazoImpresion] = useState(inicial.imprimir);
@@ -259,6 +264,22 @@ export default function VisorCartasKT() {
 
   const hayOperativos = useMemo(() => cartas.some((c) => c.tipo === "datacard"), [cartas]);
 
+  // Las bandas guardadas de esta baraja. Se piden al abrirla (y no una vez por
+  // sesión) para recoger lo cambiado desde «Mis operadores». Sin red se queda
+  // en lista vacía: «Crear banda» sigue funcionando y no estorba al visor.
+  const userIdBandas = usuario?.$id;
+  useEffect(() => {
+    setBandasMazo([]);
+    if (!userIdBandas || !mazoActivo || !hayOperativos) return;
+    let cancelado = false;
+    listarBandas(userIdBandas)
+      .then((rows) => {
+        if (!cancelado) setBandasMazo(rows.map(normalizarBanda).filter((b) => b.faccion === mazoActivo));
+      })
+      .catch(() => {});
+    return () => { cancelado = true; };
+  }, [userIdBandas, mazoActivo, hayOperativos]);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_FORMATO, formatoId);
@@ -340,6 +361,7 @@ export default function VisorCartasKT() {
     setPlanchaMiniaturas(null);
     setVerCenitales(false);
     setPlanchaCenitales(null);
+    setBandaCenital(null);
   };
 
   // Volver a la portada es cambiar de baraja a "ninguna", más cerrar el diálogo
@@ -798,7 +820,9 @@ export default function VisorCartasKT() {
           hayMiniaturas={cartasConMiniaturas.length > 0}
           onMiniaturas={() => setVerMiniaturas(true)}
           hayCenitales={hayOperativos}
-          onCenitales={() => setVerCenitales(true)}
+          onCrearBanda={() => { setBandaCenital(null); setVerCenitales(true); }}
+          bandas={bandasMazo}
+          onBanda={(b) => { setBandaCenital(b); setVerCenitales(true); }}
           hayVersiones={hayVersiones}
           pendientes={pendientes && !pendientes.desconocido ? pendientes.cartas.length : 0}
           onVersiones={() => setVerVersiones(true)}
@@ -897,12 +921,24 @@ export default function VisorCartasKT() {
 
       {verCenitales && (
         <DialogoFichasCenitales
-          onGuardarBanda={(datos) => crearBanda({ ...datos, faccion: mazo.clave })}
+          banda={bandaCenital}
+          onGuardarBanda={async (datos) => {
+            // Sin banda abierta se crea una; después, el mismo diálogo sigue con
+            // ella, así que guardar otra vez actualiza en vez de duplicar.
+            const fila = bandaCenital
+              ? await actualizarBanda(bandaCenital.id, { ...datos, faccion: bandaCenital.faccion })
+              : await crearBanda({ ...datos, faccion: mazo.clave });
+            const banda = normalizarBanda(fila);
+            setBandasMazo((previas) => [banda, ...previas.filter((b) => b.id !== banda.id)]);
+            setBandaCenital(banda);
+            return banda;
+          }}
           cartas={cartas}
           tokens={fichas}
           onCerrar={() => {
             setVerCenitales(false);
             setPlanchaCenitales(null);
+            setBandaCenital(null);
           }}
           onImprimir={(plancha) => {
             flushSync(() => setPlanchaCenitales(plancha));
@@ -955,7 +991,7 @@ export default function VisorCartasKT() {
       {planchaMiniaturas ? (
         <HojasMiniaturas piezas={planchaMiniaturas} nombreMazo={nombreMazo} />
       ) : planchaCenitales ? (
-        <HojasCenitales plancha={planchaCenitales} nombreMazo={nombreMazo} tokens={fichas} />
+        <HojasCenitales plancha={planchaCenitales} nombreMazo={bandaCenital?.nombre || nombreMazo} tokens={fichas} />
       ) : (
         <HojasImpresion
           cartas={seleccionadas}

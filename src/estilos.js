@@ -864,6 +864,23 @@ label {
   border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; margin-bottom: 2px; opacity: 0.75;
 }
 .cenital-fila.activa { opacity: 1; background: #182233; border-color: var(--linea); }
+/* Imprimir, plegado al pie del diálogo de banda: es secundario a guardarla. */
+.cenital-imprimir { margin-top: 14px; border-top: 1px solid var(--linea); padding-top: 8px; }
+.cenital-imprimir summary {
+  cursor: pointer; list-style: none; padding: 6px 0;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--acento);
+  display: flex; align-items: center; gap: 6px;
+}
+.cenital-imprimir summary::-webkit-details-marker { display: none; }
+.cenital-imprimir summary::before {
+  content: "▸"; font-size: 10px; color: var(--tenue);
+  transition: transform .15s ease; display: inline-block;
+}
+.cenital-imprimir[open] > summary::before { transform: rotate(90deg); }
+/* Las bandas guardadas de la baraja, en la fila de acciones. */
+.bandas-baraja { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bandas-baraja .btn-mini { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cenital-cabeza { display: flex; align-items: center; gap: 8px; }
 .cenital-cabeza .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .cenital-retrato {
